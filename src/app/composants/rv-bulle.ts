@@ -49,8 +49,10 @@ import { RvPiece } from './rv-piece';
 })
 export class RvBulle {
   readonly message = input.required<Message>();
+  /** Du côté de qui l'on regarde : les messages « moi » sont à droite. */
+  readonly pointDeVue = input<'etudiant' | 'referent'>('etudiant');
   readonly ouvrirPiece = output<PieceJointe>();
   readonly reessayer = output<void>();
-  protected readonly envoye = computed(() => this.message().sens === 'etudiant');
+  protected readonly envoye = computed(() => this.message().sens === this.pointDeVue());
   protected heure(): string { return heure(this.message().le); }
 }

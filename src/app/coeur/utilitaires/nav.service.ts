@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
+import { surRetourNavigateur } from './retour-navigateur';
 
 type Gestionnaire = () => void;
 export type Sens = 'avant' | 'arriere';
@@ -26,13 +27,7 @@ export class NavService {
   constructor() {
     // Retour système : Android (Capacitor) et navigateur (popstate) passent par la même porte.
     App.addListener('backButton', () => this.retour()).catch(() => undefined);
-    if (typeof history !== 'undefined') {
-      history.pushState({ rv: 1 }, '');
-      addEventListener('popstate', () => {
-        history.pushState({ rv: 1 }, '');
-        this.retour();
-      });
-    }
+    surRetourNavigateur(() => this.retour(), () => this.routeur.url);
   }
 
   /** Classe d'animation d'entrée selon le sens du dernier déplacement. */

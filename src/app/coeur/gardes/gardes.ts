@@ -35,3 +35,6 @@ export const referentDeverrouille: CanActivateFn = () => (inject(SessionReferent
 
 /** R2 : une activation doit être en cours, sinon R1. */
 export const activationEnCours: CanActivateFn = () => (inject(SessionReferentStore).activationEnCours() ? true : inject(Router).parseUrl(ROUTES.refActivation));
+
+/** R4a : un code de secours doit avoir été saisi, sinon R4. */
+export const restaurationEnCours: CanActivateFn = () => (inject(SessionReferentStore).restauration() ? true : inject(Router).parseUrl(ROUTES.refRestaurer));
