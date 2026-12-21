@@ -1,0 +1,94 @@
+/* Reveal : jetons de design (copie de jetons/jetons.css du dossier de design). */
+:root {
+  --r-fond: #F5F8F7;
+  --r-surface: #FEFFFE;
+  --r-texte: #14292D;
+  --r-texte-doux: #46595D;
+  --r-texte-aide: #5C6F73;
+  --r-primaire: #0F4C55;
+  --r-sur-primaire: #FFFFFF;
+  --r-titre: #0F4C56;
+  --r-doux: #DCE9E8;
+  --r-bord: #C4D2D1;
+  --r-bord-champ: #7F9497;
+  --r-progression-vide: #CFDBDA;
+  --r-desactive-fond: #DDE5E4;
+  --r-desactive-texte: #4C5F63;
+  --r-abricot: #F5A56B;
+  --r-repli: #7DB5B3;
+  --r-conseil-fond: #FDEBDD;
+  --r-conseil-texte: #6B3A12;
+  --r-alerte-fond: #FBE9E7;
+  --r-alerte-texte: #A3221B;
+  --r-danger: #B3261E;
+  --r-clos-fond: #E3E9E8;
+  --r-police: 'Atkinson Hyperlegible', sans-serif;
+  --r-police-code: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --r-marge: 24px;
+  --r-espace: 20px;
+  --r-espace-boutons: 12px;
+  --r-rayon-bouton: 18px;
+  --r-rayon-champ: 16px;
+  --r-rayon-carte: 20px;
+  --r-rayon-fenetre: 28px;
+  --r-rayon-etiquette: 10px;
+  --r-hauteur-bouton: 56px;
+  --r-duree-courte: 200ms;
+  --r-duree-etape: 250ms;
+  --r-duree-panneau: 280ms;
+  --r-duree-logo: 800ms;
+  --r-courbe: cubic-bezier(.3, 0, .2, 1);
+  --r-voile: rgba(11, 28, 32, .62);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --r-fond: #0E1B1E;
+    --r-surface: #17282C;
+    --r-texte: #E8F0EF;
+    --r-texte-doux: #A9BDBF;
+    --r-texte-aide: #A9BDBF;
+    --r-primaire: #1F7480;
+    --r-sur-primaire: #FFFFFF;
+    --r-titre: #A5D8D4;
+    --r-doux: #1D3439;
+    --r-bord: #35494D;
+    --r-bord-champ: #7F9497;
+    --r-progression-vide: #35494D;
+    --r-desactive-fond: #233539;
+    --r-desactive-texte: #A9BDBF;
+    --r-abricot: #F5A56B;
+    --r-repli: #7DB5B3;
+    --r-conseil-fond: #3A2A1E;
+    --r-conseil-texte: #F8C59B;
+    --r-alerte-fond: #3D201E;
+    --r-alerte-texte: #F4ABA4;
+    --r-danger: #B3261E;
+    --r-clos-fond: #233539;
+  }
+}
+
+/* Thème forcé (page des composants et tests) : mêmes valeurs que ci-dessus. */
+:root[data-theme="sombre"] {
+    --r-fond: #0E1B1E;
+    --r-surface: #17282C;
+    --r-texte: #E8F0EF;
+    --r-texte-doux: #A9BDBF;
+    --r-texte-aide: #A9BDBF;
+    --r-primaire: #1F7480;
+    --r-sur-primaire: #FFFFFF;
+    --r-titre: #A5D8D4;
+    --r-doux: #1D3439;
+    --r-bord: #35494D;
+    --r-bord-champ: #7F9497;
+    --r-progression-vide: #35494D;
+    --r-desactive-fond: #233539;
+    --r-desactive-texte: #A9BDBF;
+    --r-abricot: #F5A56B;
+    --r-repli: #7DB5B3;
+    --r-conseil-fond: #3A2A1E;
+    --r-conseil-texte: #F8C59B;
+    --r-alerte-fond: #3D201E;
+    --r-alerte-texte: #F4ABA4;
+    --r-danger: #B3261E;
+    --r-clos-fond: #233539;
+  }
