@@ -88,10 +88,11 @@ type Element =
   <rv-joindre [ouvert]="joindre()" cible="conversation" [urlRetour]="routes.dossier" (fermer)="joindre.set(false)" />
   <rv-visionneuse [ouvert]="!!visionnee()" [piece]="visionnee()" (fermer)="visionnee.set(null)" />`,
   styles: `
-  .ecran { gap: 10px; }
-  .titre-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+  /* Texte très agrandi : l'écran défile plutôt que d'écraser le fil des messages. */
+  .ecran { gap: 10px; overflow-y: auto; }
+  .titre-ligne { flex-wrap: wrap; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
   .chiffre { text-align: center; flex-shrink: 0; }
-  ion-content { --background: transparent; --padding-start: 0; --padding-end: 0; flex: 1; min-height: 0; display: block; position: relative; }
+  ion-content { --background: transparent; --padding-start: 0; --padding-end: 0; flex: 1 0 40%; min-height: 160px; display: block; position: relative; }
   .fil { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
   .jour { text-align: center; color: var(--r-texte-doux); font-size: .9375rem; }
   .identite { font-style: normal; background: var(--r-doux); border-radius: 12px; padding: 8px 12px; }

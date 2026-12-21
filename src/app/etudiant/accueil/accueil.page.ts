@@ -55,9 +55,14 @@ import { TextePipe } from '../../coeur/utilitaires/textes';
   </div>
   <rv-fenetre-effacer [ouvert]="fenetre()" (fermer)="fenetre.set(false)" />`,
   styles: `
-  .centre-v { justify-content: center; }
+  /* Texte très agrandi : tout l'écran défile, le titre n'est jamais écrasé par les boutons. */
+  .ecran { overflow-y: auto; }
+  .corps { flex: 1 0 auto; overflow: visible; }
+  /* Centré s'il y a de la place ; sinon le haut reste atteignable (texte agrandi, petit écran). */
+  .centre-v > :first-child { margin-top: auto; }
+  .centre-v > :last-child { margin-bottom: auto; }
   .gros { font-size: 1.125rem; }
-  .liens { display: flex; justify-content: space-between; padding-top: 4px; }
+  .liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-top: 4px; }
   .point { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--r-abricot); margin-right: 10px; }
   rv-logo { margin-left: -12px; }
   `,

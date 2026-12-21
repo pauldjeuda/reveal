@@ -68,7 +68,7 @@ import { nonLus, trierDossiers } from '../coeur/utilitaires/tri';
   ion-content { --background: transparent; flex: 1; min-height: 0; display: block; position: relative; }
   .liste { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
   .ligne { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; min-height: 76px; border-radius: var(--r-rayon-carte); background: var(--r-surface); border: 2px solid var(--r-bord); color: var(--r-texte); cursor: pointer; }
-  .haut { align-self: stretch; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .haut { flex-wrap: wrap; align-self: stretch; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .id { font-weight: 700; font-size: 1.125rem; color: var(--r-titre); }
   .info { text-align: left; align-self: stretch; color: var(--r-texte-doux); } .info.fort { color: var(--r-texte); font-weight: 700; }
   .vide { text-align: center; padding: 32px 8px; }
