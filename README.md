@@ -46,7 +46,7 @@ Sans ordinateur configuré : le workflow GitHub Actions `.github/workflows/apk-d
 
 - Identifiant d'application : `cm.reveal.app` ; nom : « Reveal » ; portrait uniquement.
 - `allowBackup="false"`, règles d'extraction vides, trafic non chiffré interdit, `FLAG_SECURE` (pas de capture ni d'aperçu dans les applications récentes).
-- Permissions : réseau, appareil photo, micro. Rien d'autre.
+- Permissions : réseau (et état du réseau, pour le mode hors connexion), appareil photo, micro. Rien d'autre.
 
 ### Passer en production
 
@@ -104,6 +104,6 @@ Pas de `@capacitor/clipboard` : le code de reprise n'a pas de bouton « Copier �
 
 - Les numéros d'urgence ne sont pas renseignés (`src/assets/urgence.json`, `numero: null`) : le bouton « Appeler » reste désactivé et affiche « [Numéro à vérifier] ». Aucun numéro n'est inventé.
 - « Prendre une photo » utilise le sélecteur de capture du système (`<input capture>`), pas un appareil photo intégré à l'application.
-- L'APK n'a pas été installé sur un téléphone ni sur un émulateur dans l'environnement de développement de ce dépôt.
+- L'APK de débogage se construit (vérifié : Gradle 9.8, SDK 37, 9 Mo, permissions et réglages de sauvegarde contrôlés avec `aapt2`), mais il n'a **pas été installé ni lancé** sur un téléphone ou un émulateur : le comportement natif (caméra, micro, bouton retour Android, `FLAG_SECURE`, plugin des réglages) n'est pas vérifié.
 
 Les choix qui s'écartent de la lettre du cahier des charges sont dans `DECISIONS.md`.
