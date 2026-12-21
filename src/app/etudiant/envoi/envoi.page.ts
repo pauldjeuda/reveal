@@ -8,7 +8,7 @@ import { BrouillonStore } from '../../coeur/etat/brouillon.store';
 import { EnvoiService } from '../../coeur/etat/envoi.service';
 import { NavService } from '../../coeur/utilitaires/nav.service';
 import { mouvementReduit } from '../../coeur/utilitaires/mouvement-reduit';
-import { TextePipe } from '../../coeur/utilitaires/textes';
+import { TextePipe, t } from '../../coeur/utilitaires/textes';
 
 const BROUILLAGE = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
 
@@ -86,8 +86,9 @@ export class EnvoiPage implements OnInit {
   private clair: string[] = [];
   private readonly minuteurs: ReturnType<typeof setTimeout>[] = [];
 
-  protected readonly titreEchec = computed(() => ({ reseau: 'envoi.echecTitre', trop: 'envoi.echecTitre', panne: 'envoi.echecTitre' }[this.envoi.cause()]));
-  protected readonly texteEchec = computed(() => ({ reseau: 'envoi.echecTexte', trop: 'envoi.trop', panne: 'envoi.panne' }[this.envoi.cause()]));
+  /** Le titre est le même quelle que soit la cause ; seul le texte change. */
+  protected readonly titreEchec = computed(() => t('envoi.echecTitre'));
+  protected readonly texteEchec = computed(() => t({ reseau: 'envoi.echecTexte', trop: 'envoi.trop', panne: 'envoi.panne' }[this.envoi.cause()]));
 
   constructor() {
     const d = inject(DestroyRef);

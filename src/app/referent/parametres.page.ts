@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { REGLAGES } from '../config/reglages';
 import { ROUTES } from '../config/routes';
 import { RvAlerte } from '../composants/rv-alerte';
-import { RvBandeauDemo } from '../composants/rv-bandeau-demo';
 import { RvBouton } from '../composants/rv-bouton';
 import { RvCodeSaisie } from '../composants/rv-code-saisie';
 import { RvEntete } from '../composants/rv-entete';
@@ -15,14 +13,13 @@ import { TextePipe, t } from '../coeur/utilitaires/textes';
 /** R7 : paramètres. L'empreinte de la clé se compare à l'affiche ; le code de secours se vérifie sans jamais s'afficher. */
 @Component({
   selector: 'rv-parametres',
-  imports: [RvAlerte, RvBandeauDemo, RvBouton, RvCodeSaisie, RvEntete, TextePipe],
+  imports: [RvAlerte, RvBouton, RvCodeSaisie, RvEntete, TextePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   <div class="ecran" [class]="entree">
     <rv-entete action="verrouiller" (verrouiller)="verrouiller()" />
     <div class="corps">
       <h1 class="t-ecran">{{ 'ref.paramTitre' | t }}</h1>
-      @if (demo) { <rv-bandeau-demo /> }
       <section class="bloc">
         <h2>{{ 'ref.empreinte' | t }}</h2>
         <p class="empreinte mono" [attr.aria-label]="groupes().join(', ')">
@@ -56,7 +53,6 @@ export class ParametresPage {
   private readonly espace = inject(EspaceReferentService);
   private readonly inactivite = inject(InactiviteService);
   protected readonly entree = this.nav.classeEntree();
-  protected readonly demo = REGLAGES.MODE_DEMO;
   protected readonly ouvert = signal(false);
   protected readonly code = signal('');
   protected readonly resultat = signal<'bon' | 'faux' | null>(null);

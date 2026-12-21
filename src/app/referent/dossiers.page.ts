@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { IonContent, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { ROUTES } from '../config/routes';
-import { RvBandeauDemo } from '../composants/rv-bandeau-demo';
 import { RvBouton } from '../composants/rv-bouton';
 import { RvEntete } from '../composants/rv-entete';
 import { RvEtat } from '../composants/rv-etat';
@@ -21,7 +20,7 @@ import { nonLus, trierDossiers } from '../coeur/utilitaires/tri';
 /** R5 : liste des dossiers (+ R5a : aucun dossier). Jamais d'extrait de message : quelqu'un peut regarder l'écran. */
 @Component({
   selector: 'rv-dossiers',
-  imports: [IonContent, IonRefresher, IonRefresherContent, RvBandeauDemo, RvBouton, RvEntete, RvEtat, RvEtiquette, RvIcone, TextePipe],
+  imports: [IonContent, IonRefresher, IonRefresherContent, RvBouton, RvEntete, RvEtat, RvEtiquette, RvIcone, TextePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   <div class="ecran" [class]="entree">
@@ -30,7 +29,6 @@ import { nonLus, trierDossiers } from '../coeur/utilitaires/tri';
       <h1 class="t-ecran">{{ 'ref.dossiers' | t }}</h1>
       <button type="button" class="reglages pressable" [attr.aria-label]="'ref.reglages' | t" (click)="parametres()"><rv-icone nom="reglages" [taille]="26" /></button>
     </div>
-    @if (demo) { <rv-bandeau-demo /> }
     <div class="filtres" role="radiogroup" [attr.aria-label]="'ref.dossiers' | t">
       @for (f of filtres; track f.valeur) {
         <button type="button" role="radio" class="filtre pressable" [class.actif]="store.filtre() === f.valeur" [attr.aria-checked]="store.filtre() === f.valeur" (click)="store.filtre.set(f.valeur)">{{ f.cle | t }}</button>
@@ -84,7 +82,6 @@ export class DossiersPage implements OnInit {
   private readonly inactivite = inject(InactiviteService);
   protected readonly store = inject(SessionReferentStore);
   protected readonly entree = this.nav.classeEntree();
-  protected readonly demo = REGLAGES.MODE_DEMO;
   protected readonly erreur = signal<'reseau' | 'panne' | null>(null);
   protected readonly nonLus = nonLus;
   protected readonly filtres: { valeur: Filtre; cle: string }[] = [
