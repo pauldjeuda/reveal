@@ -1,0 +1,7 @@
+{
+  "_note": "Ne renseigner que des numéros vérifiés. « null » désactive le bouton Appeler. N'inventez aucun numéro.",
+  "contacts": [
+    { "libelle": "Police", "numero": null },
+    { "libelle": "Urgences médicales", "numero": null }
+  ]
+}

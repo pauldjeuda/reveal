@@ -3,7 +3,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 
 export type NomIcone =
   | 'retour' | 'trombone' | 'micro' | 'camera' | 'image' | 'video' | 'envoyer' | 'lecture' | 'pause'
-  | 'alerte' | 'horsligne' | 'coche' | 'reglages' | 'cadenas' | 'info' | 'fermer' | 'boite' | 'telephone' | 'qr';
+  | 'alerte' | 'horsligne' | 'coche' | 'reglages' | 'cadenas' | 'info' | 'fermer' | 'boite' | 'telephone' | 'qr' | 'personne' | 'cle' | 'mobile';
 
 const CHEMINS: Record<NomIcone, string> = {
   retour: '<path d="M15 5l-7 7 7 7"/>',
@@ -24,6 +24,9 @@ const CHEMINS: Record<NomIcone, string> = {
   fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
   boite: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   telephone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  personne: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/><path d="M3 3l18 18"/>',
+  cle: '<circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L21 2M17 6l3 3M14 9l2.5 2.5"/>',
+  mobile: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 18h.01"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
 };
 

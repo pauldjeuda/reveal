@@ -33,6 +33,7 @@ import { FormatCode, LONGUEUR_CODE, espacerPar4, normaliserCode } from '../coeur
   .cases { display: flex; gap: 8px; justify-content: space-between; }
   .case { flex: 1; min-width: 0; width: 100%; height: 61px; text-align: center; font-size: 1.75rem; color: var(--r-titre); background: var(--r-surface); border: 2px solid var(--r-bord); border-radius: 18px; padding: 0; outline: none; text-transform: uppercase; }
   .case:focus { border-color: var(--r-primaire); border-width: 3px; }
+  .case::selection { background: transparent; }
   .case.ok, .zone.ok { border-color: var(--r-primaire); background: var(--r-doux); }
   .case.erreur, .zone.erreur { border-color: var(--r-danger); background: var(--r-alerte-fond); color: var(--r-alerte-texte); }
   .case:disabled, .zone:disabled { opacity: .55; }

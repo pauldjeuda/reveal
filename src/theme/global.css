@@ -10,6 +10,13 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--r-titre); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
+/* Fond du cadre de scan (toujours sombre) */
+:root { --r-scan-fond: #152A2E; --r-scan-texte: #DCE9E8; }
+
+/* Les pages remplissent l'écran. */
+ion-app { display: block !important; }
+ion-app > :not(router-outlet) { display: block; height: 100%; }
+
 /* Structure d'un écran */
 .ecran { height: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;
   padding: calc(20px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); }
@@ -24,8 +31,8 @@ button { font: inherit; color: inherit; }
 
 /* Typographie */
 .t-accueil { font-size: 2.375rem; line-height: 1.12; font-weight: 700; letter-spacing: -.01em; color: var(--r-titre); }
-.t-ecran { font-size: 1.875rem; line-height: 1.15; font-weight: 700; color: var(--r-titre); }
-.t-conv { font-size: 1.75rem; line-height: 1.15; font-weight: 700; color: var(--r-titre); }
+.t-ecran { font-size: 1.875rem; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; color: var(--r-titre); }
+.t-conv { font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; color: var(--r-titre); }
 .t-fenetre { font-size: 1.5625rem; line-height: 1.2; font-weight: 700; color: var(--r-titre); }
 .texte-doux { color: var(--r-texte-doux); font-size: 1rem; }
 .texte-aide { color: var(--r-texte-aide); font-size: 1rem; }

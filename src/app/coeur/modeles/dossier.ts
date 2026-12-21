@@ -7,5 +7,7 @@ export interface Dossier {
 }
 export interface Brouillon {
   referentId?: string; texte: string; pieces: PieceJointe[]; code?: string; garderAcces: boolean;
+  /** Identifiant d'envoi : un nouvel essai ne crée jamais deux dossiers. */
+  idDepot?: string;
 }
 export type Progression = number;
