@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { REGLAGES } from '../../config/reglages';
 import { ROUTES } from '../../config/routes';
+import { RvBandeauDemo } from '../../composants/rv-bandeau-demo';
 import { RvBouton } from '../../composants/rv-bouton';
 import { RvEntete } from '../../composants/rv-entete';
 import { RvEtat } from '../../composants/rv-etat';
@@ -18,7 +20,7 @@ const BROUILLAGE = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
  */
 @Component({
   selector: 'rv-envoi',
-  imports: [RvBouton, RvEntete, RvEtat, RvLogo, TextePipe],
+  imports: [RvBandeauDemo, RvBouton, RvEntete, RvEtat, RvLogo, TextePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   <div class="ecran" [class]="entree">
@@ -44,7 +46,7 @@ const BROUILLAGE = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
         } @else if (texteVisible()) {
           <div class="resultat">
             <h1 class="t-ecran">{{ 'envoi.titre' | t }}</h1>
-            <p>{{ 'envoi.texte' | t }}</p>
+            @if (demo) { <rv-bandeau-demo /> } @else { <p>{{ 'envoi.texte' | t }}</p> }
             <p class="texte-doux">{{ 'envoi.texte2' | t }}</p>
           </div>
         }
@@ -70,6 +72,7 @@ const BROUILLAGE = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
   `,
 })
 export class EnvoiPage implements OnInit {
+  protected readonly demo = REGLAGES.MODE_DEMO;
   private readonly nav = inject(NavService);
   private readonly brouillon = inject(BrouillonStore);
   protected readonly envoi = inject(EnvoiService);
