@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { PrivacyScreen } from '@capacitor/privacy-screen';
 import { StatusBar } from '@capacitor/status-bar';
+import { GARDE_PRODUCTION } from './config/garde-production';
 import { routes } from './app.routes';
 import { ReglagesPersistants } from './coeur/etat/reglages-persistants';
 import { InactiviteService } from './coeur/etat/inactivite.service';
@@ -13,6 +14,7 @@ import { NavService } from './coeur/utilitaires/nav.service';
 
 /** Au démarrage : réglages gardés, verrouillage du référent, aperçu masqué dans les applications récentes. */
 async function demarrer(): Promise<void> {
+  void GARDE_PRODUCTION; // Référence nécessaire : en production, le build échoue tant que MODE_DEMO vaut true.
   inject(NavService);
   inject(InactiviteService).demarrer();
   await inject(ReglagesPersistants).charger();

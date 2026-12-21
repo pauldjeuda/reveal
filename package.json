@@ -6,7 +6,12 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "build:debug": "ng build --configuration development",
+    "serve:statique": "node scripts/serveur-statique.mjs dist/reveal/browser 4200",
+    "test:e2e": "playwright test",
+    "cap:sync": "ng build --configuration development && cap sync android",
+    "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -19,7 +24,6 @@
     "@angular/router": "^22.3.0",
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
-    "@capacitor/clipboard": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/network": "^9.0.2",
@@ -36,12 +40,14 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
-    "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^8.7.1",
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.66.1",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -1,0 +1,36 @@
+name: APK de démonstration
+
+# Construit l'APK de débogage (services fictifs, MODE_DEMO). Aucun secret, aucune signature :
+# l'APK est un artefact du workflow, à installer à la main sur un téléphone de test.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - run: npm run cap:sync
+      - name: Construire l'APK de débogage
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reveal-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

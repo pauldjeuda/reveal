@@ -1,8 +1,14 @@
 /**
  * Réglages de Reveal. Aucune de ces valeurs ne doit être écrite ailleurs.
  */
+/**
+ * Services fictifs et bandeau « Démonstration ». Tant que cette valeur est `true`, le build de production est refusé
+ * (voir `garde-production.prod.ts`) : aucun serveur réel n'est branché, rien n'est chiffré ni protégé.
+ */
+export const MODE_DEMO = true;
+
 export const REGLAGES = {
-  MODE_DEMO: true, // services fictifs + bandeau « Démonstration »
+  MODE_DEMO, // services fictifs + bandeau « Démonstration »
   /**
    * ATTENTION, futur serveur : six caractères sont trop courts pour servir
    * seuls de clé de chiffrement. Un serveur piraté pourrait tous les essayer.

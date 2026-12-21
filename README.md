@@ -1,59 +1,109 @@
 # Reveal
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+Application Android (Ionic 9, Angular 22, Capacitor 9) qui permet à une personne de signaler du harcèlement **sans dire qui elle est** à un référent de son établissement. Une seule application sert les deux rôles : l'étudiant et le référent.
 
-## Development server
+> **Version de démonstration.** Il n'y a pas de serveur. Tous les services sont des **simulations en mémoire** derrière des interfaces (`MODE_DEMO = true`). Rien n'est chiffré, rien n'est envoyé, rien n'est protégé : le bandeau « Démonstration » le dit sur les écrans concernés. Ne saisissez aucune information réelle.
 
-To start a local development server, run:
+## Prérequis
 
-```bash
-ng serve
-```
+| Outil | Version | Pourquoi |
+|---|---|---|
+| Node.js | **24 ou plus** | Capacitor CLI 9 l'exige (`engines`). Angular 22 tourne aussi avec Node 22, mais `npx cap` non. |
+| JDK | 21 | Gradle / Android Gradle Plugin |
+| Android SDK | plate-forme 37, build-tools à jour | `compileSdk = 37`, `minSdk = 26` |
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Lancer dans le navigateur
 
 ```bash
-ng generate component component-name
+npm ci
+npm start            # http://localhost:4200
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Ou, comme dans les tests : `npm run build:debug && npm run serve:statique`.
+Le navigateur doit autoriser l'appareil photo et le micro pour tester le scan, la photo et le son. Pour scanner l'affiche de démonstration sans caméra, utilisez « Importer une image » avec `docs/design/qr-demo.png`.
+
+## Tests
 
 ```bash
-ng generate --help
+npm test             # tests unitaires (vitest, via ng test)
+npm run test:e2e     # parcours complets, Playwright, Chromium 390 × 844
 ```
 
-## Building
+Les tests E2E construisent l'application puis la servent sur le port 4200 (voir `playwright.config.ts`). Ils couvrent les parcours A à H, la fenêtre « Quitter sans envoyer », la conservation du texte après « Urgence », l'échec d'envoi sans doublon, le stockage vide après « Effacer ce téléphone », le bouton retour sur chaque écran et le verrouillage du référent après 2 minutes (horloge simulée).
 
-To build the project run:
+Les contrôles visuels (320 × 640, mode sombre, texte à 200 %, mouvements réduits) se font en comparant les écrans à `docs/design/captures/`.
+
+## Construire l'APK (débogage)
 
 ```bash
-ng build
+npm ci
+npm run apk:debug    # build web (développement) + cap sync + gradle assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Sans ordinateur configuré : le workflow GitHub Actions `.github/workflows/apk-debug.yml` construit le même APK à chaque push sur `main` (ou à la demande) et le dépose en **artefact** `reveal-debug-apk`. Il n'utilise **aucun secret** et ne signe rien.
 
-## Running unit tests
+- Identifiant d'application : `cm.reveal.app` ; nom : « Reveal » ; portrait uniquement.
+- `allowBackup="false"`, règles d'extraction vides, trafic non chiffré interdit, `FLAG_SECURE` (pas de capture ni d'aperçu dans les applications récentes).
+- Permissions : réseau, appareil photo, micro. Rien d'autre.
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+### Passer en production
 
-```bash
-ng test
-```
+Le build de production est **volontairement refusé** tant que `MODE_DEMO` vaut `true` (`src/app/config/reglages.ts`) : `ng build` échoue avec « Type 'true' is not assignable to type 'false' » (`garde-production.prod.ts`). Brancher de vrais services (`DossiersService`, `EspaceReferentService`, `EtablissementService`, `PiecesJointesService`, `CoffreLocal`), puis passer `MODE_DEMO` à `false`. Voir les `TODO(serveur)` dans `src/app/coeur/services/`.
 
-## Running end-to-end tests
+## Valeurs de démonstration
 
-For end-to-end (e2e) testing, run:
+| Quoi | Valeur (format court, 6 caractères) |
+|---|---|
+| Affiche à scanner | `docs/design/qr-demo.png` (établissement fictif « École de démonstration », référents titulaire et suppléant) |
+| Code de reprise, dossier avec échange (D58B) | `K7Q2MX` |
+| Code de reprise, dossier clos (E9B3) | `C9QS22` |
+| Code de reprise, dossier au message modifié + numéro manquant (T7R3) | `A1T3R7` *(ajouté)* |
+| Code d'activation référent | `ACT4VE` |
+| Phrase secrète de démonstration | `le fleuve coule vers la mer` |
+| Code de secours référent | `V8HN4T` |
+| Empreinte de la clé | `4F2A 91CE 07BD C83E 5A16 E2F9` |
+| Espace désactivé par l'administrateur | phrase `cet espace est désactivé par administration` *(ajouté)* |
+| Échec d'envoi simulé (une seule fois) | écrire `#echec` dans le récit ou le message |
+| Envoi lent | écrire `#lent` |
 
-```bash
-ng e2e
-```
+Pour le format long (28 caractères, `FORMAT_CODE: 'long'`), les valeurs équivalentes sont dans `src/app/coeur/fictif/donnees.ts`.
+Les dossiers côté référent : A41F (nouveau, avec un son), 7C02 (deux messages non lus), D58B, T7R3 et E9B3 (clos). Les dates sont calculées par rapport au jour courant.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Organisation du code
 
-## Additional Resources
+`src/app/` : `config/` (réglages, routes), `coeur/` (modèles, contrats de services, simulations dans `fictif/`, états en mémoire, gardes, utilitaires), `composants/` (design system `rv-*`), `etudiant/`, `referent/`, `commun/` (Urgence, Ce que Reveal protège, fenêtres partagées). Les textes sont dans `src/assets/textes/fr.json`, les jetons de design dans `src/theme/jetons.css`.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Vie privée
+
+- Seuls « accueil vu », l'établissement scanné et le thème survivent au redémarrage. Aucun récit, code ou message en `localStorage`, IndexedDB ou Preferences.
+- Aucun service tiers : ni statistiques, ni rapport de plantage, ni police ou script distant. Le lecteur de QR code est local.
+- Content Security Policy stricte dans `src/index.html`. Pas de contenu dans les journaux, les titres de page ni les paramètres d'URL.
+- « Effacer ce téléphone » vide les états en mémoire, le stockage, les caches et les Blobs (`URL.revokeObjectURL`).
+- Le chiffrement n'est **pas** simulé : l'interface `CoffreLocal` et les `TODO(serveur)` marquent où il viendra.
+
+## Dépendances ajoutées, et pourquoi
+
+| Paquet | Raison |
+|---|---|
+| `@ionic/angular` | Composants de défilement et d'actualisation (`ion-content`, `ion-refresher`), mode Material. |
+| `@capacitor/core`, `cli`, `android` | Enveloppe native Android. |
+| `@capacitor/app` | Bouton retour Android, retour au premier plan. |
+| `@capacitor/keyboard`, `@capacitor/status-bar` | Redimensionnement au clavier ; barre d'état assortie au thème. |
+| `@capacitor/network` | Détecter le mode hors connexion (bandeau de la conversation). |
+| `@capacitor/preferences` | Les trois seules valeurs persistantes. |
+| `@capacitor/privacy-screen` | Aperçu masqué dans les applications récentes. |
+| `@capacitor/splash-screen` | Écran de démarrage Android (thème `Theme.SplashScreen`). |
+| `jsqr` | Lecture locale du QR code (aucun lecteur passant par les services Google). Utilisé aussi pour décoder une image importée. |
+| `@playwright/test` (dev) | Tests E2E. |
+
+Pas de `@capacitor/clipboard` : le code de reprise n'a pas de bouton « Copier » (le presse-papiers est lisible par d'autres applications).
+
+## Limites connues
+
+- Les numéros d'urgence ne sont pas renseignés (`src/assets/urgence.json`, `numero: null`) : le bouton « Appeler » reste désactivé et affiche « [Numéro à vérifier] ». Aucun numéro n'est inventé.
+- « Prendre une photo » utilise le sélecteur de capture du système (`<input capture>`), pas un appareil photo intégré à l'application.
+- L'APK n'a pas été installé sur un téléphone ni sur un émulateur dans l'environnement de développement de ce dépôt.
+
+Les choix qui s'écartent de la lettre du cahier des charges sont dans `DECISIONS.md`.

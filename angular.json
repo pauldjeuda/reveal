@@ -29,6 +29,9 @@
               "node_modules/@ionic/angular/css/core.css",
               "src/theme/jetons.css",
               "src/theme/global.css"
+            ],
+            "allowedCommonJsDependencies": [
+              "jsqr"
             ]
           },
           "configurations": {
@@ -53,7 +56,13 @@
                   "inlineCritical": false
                 },
                 "fonts": false
-              }
+              },
+              "fileReplacements": [
+                {
+                  "replace": "src/app/config/garde-production.ts",
+                  "with": "src/app/config/garde-production.prod.ts"
+                }
+              ]
             },
             "development": {
               "optimization": false,
