@@ -14,7 +14,7 @@ android {
         applicationId "cm.reveal.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName System.getenv("REVEAL_VERSION") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -24,7 +24,11 @@ android {
     }
     buildTypes {
         release {
+            // APK de démonstration optimisé (R8 + ressources inutiles retirées), signé avec la clé de débogage :
+            // installable à la main, mais pas publiable sur un magasin. Aucune clé secrète n'est utilisée.
+            signingConfig signingConfigs.debug
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

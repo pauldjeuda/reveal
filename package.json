@@ -11,7 +11,9 @@
     "serve:statique": "node scripts/serveur-statique.mjs dist/reveal/browser 4200",
     "test:e2e": "playwright test",
     "cap:sync": "ng build --configuration development && cap sync android",
-    "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
+    "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "cap:sync:demo": "ng build --configuration demo && cap sync android",
+    "apk:release": "npm run cap:sync:demo && cd android && ./gradlew assembleRelease"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

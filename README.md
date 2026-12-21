@@ -48,6 +48,14 @@ Sans ordinateur configuré : le workflow GitHub Actions `.github/workflows/apk-d
 - `allowBackup="false"`, règles d'extraction vides, trafic non chiffré interdit, `FLAG_SECURE` (pas de capture ni d'aperçu dans les applications récentes).
 - Permissions : réseau (et état du réseau, pour le mode hors connexion), appareil photo, micro. Rien d'autre.
 
+### APK optimisé et release GitHub
+
+```bash
+npm run apk:release   # build web « demo » (minifié) + R8 + réduction des ressources → android/app/build/outputs/apk/release/app-release.apk
+```
+
+~3,5 Mo contre ~9 Mo en débogage. La configuration Angular `demo` est celle de production **sans** la garde `MODE_DEMO`. L'APK est signé avec la clé de débogage (aucun secret) : installable à la main, **pas publiable sur un magasin**. Pousser un tag `vX.Y.Z` déclenche `.github/workflows/release-apk.yml`, qui l'ajoute à la release GitHub.
+
 ### Passer en production
 
 Le build de production est **volontairement refusé** tant que `MODE_DEMO` vaut `true` (`src/app/config/reglages.ts`) : `ng build` échoue avec « Type 'true' is not assignable to type 'false' » (`garde-production.prod.ts`). Brancher de vrais services (`DossiersService`, `EspaceReferentService`, `EtablissementService`, `PiecesJointesService`, `CoffreLocal`), puis passer `MODE_DEMO` à `false`. Voir les `TODO(serveur)` dans `src/app/coeur/services/`.

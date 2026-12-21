@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Plugin natif de Reveal, trouvé par réflexion.
+-keep class cm.reveal.app.** { *; }
+-keepattributes *Annotation*
