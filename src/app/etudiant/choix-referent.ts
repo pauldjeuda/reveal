@@ -10,11 +10,11 @@ import { Ecran } from '../commun/ecran';
   template: `
     <rv-ecran [etape]="2">
       <h1>À qui voulez-vous écrire ?</h1>
-      <p class="doux">Une seule personne recevra votre message.</p>
+      <p class="doux">{{ etudiant.lieu()?.campus }}. Une seule personne recevra votre message.</p>
       <div role="radiogroup" aria-label="Référents" class="liste">
-        @for (r of etudiant.ecole()?.referents; track r.id) {
+        @for (r of etudiant.lieu()?.referents; track r.id) {
           <button class="choix" role="radio" [attr.aria-checked]="r === etudiant.referent()" (click)="etudiant.referent.set(r)">
-            <strong>{{ r.nom }}</strong><br><span class="doux">Référent {{ r.role }}, {{ r.fonction }}</span>
+            <strong>{{ r.nom }}</strong><br><span class="doux">Référent {{ r.role }}{{ r.fonction && ', ' + r.fonction }}</span>
           </button>
         }
       </div>

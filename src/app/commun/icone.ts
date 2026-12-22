@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 const TRACES = {
   retour: 'M15 5l-7 7 7 7',
+  suite: 'M9 5l7 7-7 7',
   photo: 'M4 5h16v14H4zM8.5 10a1.5 1.5 0 1 0 0-.01M4 17l5-4 4 3 3-2 4 3',
   son: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',
   video: 'M3 6h12v12H3zM15 11l6-3v8l-6-3',

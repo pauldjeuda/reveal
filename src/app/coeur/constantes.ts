@@ -5,6 +5,8 @@ export const TEXTE_MIN = 10;
 export const TEXTE_MAX = 5000;
 export const PIECES_MAX = 3;
 export const VERROU_MS = 120_000;
+/** Rythme de mise à jour d'un écran ouvert. */
+export const RYTHME_MS = 15_000;
 
 /** Taille maximale en octets et durée maximale en secondes. */
 export const LIMITES = {
@@ -20,9 +22,12 @@ export const normaliser = (t: string): string =>
 export const tirerCode = (n: number): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), (o) => ALPHABET[o & 31]).join('');
 
-/** Base64 pour adresses, sans remplissage : le format par défaut de libsodium. */
-export const enBase64 = (o: Uint8Array): string =>
-  btoa(String.fromCharCode(...o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** Base64 pour adresses, sans remplissage : le format par défaut de libsodium. */
+export const enBase64 = (o: Uint8Array): string => {
+  let t = '';
+  for (const x of o) t += String.fromCharCode(x);
+  return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
 export const deBase64 = (t: string): Uint8Array =>
   Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
@@ -31,6 +36,8 @@ export const identifiant = (): string =>
 
 const formatJour = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long' });
 export const jour = (ms: number): string => formatJour.format(ms);
+const formatHeure = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+export const heure = (ms: number): string => formatHeure.format(ms);
 export const poids = (o: number): string => (o < 1e5 ? `${Math.ceil(o / 1e3)} Ko` : `${(o / 1e6).toFixed(1).replace('.', ',')} Mo`);
 export const duree = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 /** Pour chercher sans tenir compte des accents ni des majuscules. */

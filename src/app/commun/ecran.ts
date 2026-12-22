@@ -3,7 +3,7 @@ import { IonContent } from '@ionic/angular/ion-content';
 import { IonFooter } from '@ionic/angular/ion-footer';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { NavController } from '@ionic/angular/nav-controller';
-import { Espace } from '../coeur/espace';
+import { Session } from '../coeur/session';
 import { Icone } from './icone';
 
 /** Cadre de tous les écrans : barre du haut, contenu qui défile, boutons en bas. */
@@ -23,7 +23,7 @@ import { Icone } from './icone';
         }
         @switch (action()) {
           @case ('urgence') { <button class="pastille alerte" (click)="nav.navigateForward('/urgence')">Urgence</button> }
-          @case ('verrouiller') { <button class="pastille" (click)="espace.verrouiller()">Verrouiller</button> }
+          @case ('verrouiller') { <button class="pastille" (click)="session.fermer()">Verrouiller</button> }
         }
       </div>
     </ion-header>
@@ -34,7 +34,7 @@ import { Icone } from './icone';
 })
 export class Ecran {
   protected readonly nav = inject(NavController);
-  protected readonly espace = inject(Espace);
+  protected readonly session = inject(Session);
   readonly retour = input(true);
   readonly etape = input(0);
   readonly action = input<'urgence' | 'verrouiller' | ''>('urgence');

@@ -1,11 +1,11 @@
 /**
  * Protocole de Reveal. Aucune cryptographie maison : uniquement des fonctions de libsodium.
  *
- * K (64 octets) est tirée au hasard pour chaque dossier : 32 octets « aller » (étudiant vers référent),
- * 32 octets « retour ». Elle est fermée dans deux boîtes :
- *   - l'enveloppe, ouverte par la clé privée du référent ;
+ * K (64 octets) est tirée au hasard pour chaque dossier : 32 octets « aller » (étudiant vers référent),
+ * 32 octets « retour ». Elle est fermée dans deux boîtes :
+ *   - l'enveloppe, ouverte par la clé privée du référent ;
  *   - le casier, ouvert par le code de l'étudiant.
- * Un message de l'étudiant est chiffré avec K, puis fermé avec la clé publique du référent :
+ * Un message de l'étudiant est chiffré avec K, puis fermé avec la clé publique du référent :
  * le code seul ne permet donc jamais de lire le signalement.
  */
 import s from 'libsodium-wrappers-sumo';
@@ -16,7 +16,13 @@ export type TypePiece = 'photo' | 'son' | 'video';
 export interface PieceJointe { id: string; type: TypePiece; taille: number; duree: number; cle: string }
 export interface Contenu { texte: string; pieces: PieceJointe[] }
 export interface Chiffre { n: number; sens: Sens; corps: Uint8Array }
-export interface Cles { publicKey: Uint8Array; privateKey: Uint8Array }
+export interface Paire { publicKey: Uint8Array; privateKey: Uint8Array }
+/**
+ * Trois paires tirées du même code de secours, chacune pour un seul usage :
+ * `boite` ouvre les dossiers d'un référent, `connexion` prouve son identité au serveur,
+ * `annuaire` signe la liste des établissements et ne sert qu'à l'administrateur.
+ */
+export interface Cles { boite: Paire; connexion: Paire; annuaire: Paire }
 
 const V = 'REVEALv1';
 const BLOC = 65536;
@@ -67,10 +73,12 @@ export const ouvrirCasier = (casier: Uint8Array, cle: Uint8Array) => ouvrir(casi
 export const ecrireEtudiant = (dossier: string, k: Uint8Array, n: number, c: Contenu, cleReferent: Uint8Array) =>
   s.crypto_box_seal(chiffrer(c, k.subarray(0, 32), entete(dossier, 'E', n)), cleReferent);
 
-// ---------- Référent ----------
+// ---------- Référent et administrateur ----------
 
+const paire = ({ publicKey, privateKey }: Paire): Paire => ({ publicKey, privateKey });
+const graine = (c: string, usage: string) => s.crypto_hash_sha256(`${V}|${usage}|${c}`);
 const controle = (c: string) => {
-  const h = s.crypto_generichash(16, `${V}|controle|${c}`, null);
+  const h = graine(c, 'controle');
   return ALPHABET[h[0] & 31] + ALPHABET[h[1] & 31];
 };
 
@@ -80,32 +88,38 @@ export const nouveauSecours = (): string => {
   return c + controle(c);
 };
 
-/** Le même code de secours redonne toujours les deux mêmes clés. Rejette un code mal recopié. */
+/** Le même code de secours redonne toujours les mêmes clés. Rejette un code mal recopié. */
 export const clesDuSecours = (secours: string): Cles => {
   const c = secours.slice(0, 26);
   if (controle(c) !== secours.slice(26)) throw new Error('controle');
-  const { publicKey, privateKey } = s.crypto_box_seed_keypair(s.crypto_generichash(32, `${V}|secours|${c}`, null));
-  return { publicKey, privateKey };
+  return {
+    boite: paire(s.crypto_box_seed_keypair(graine(c, 'boite'))),
+    connexion: paire(s.crypto_sign_seed_keypair(graine(c, 'connexion'))),
+    annuaire: paire(s.crypto_sign_seed_keypair(graine(c, 'annuaire'))),
+  };
 };
 
-/** Coffre du téléphone : le code de secours, verrouillé par la phrase secrète. */
+/** Coffre du téléphone : le code de secours, verrouillé par la phrase secrète. */
 export const verrouiller = (secours: string, phrase: string): string => {
   const sel = s.randombytes_buf(16);
   return s.to_base64(coller(sel, fermer(s.from_string(secours), etirer(phrase, sel))));
 };
-export const deverrouiller = (coffre: string, phrase: string): Cles => {
+export const ouvrirCoffre = (coffre: string, phrase: string): string => {
   const b = s.from_base64(coffre);
-  return clesDuSecours(s.to_string(ouvrir(b.subarray(16), etirer(phrase, b.subarray(0, 16)))));
+  return s.to_string(ouvrir(b.subarray(16), etirer(phrase, b.subarray(0, 16))));
 };
 
-export const ouvrirEnveloppe = (enveloppe: Uint8Array, { publicKey, privateKey }: Cles) =>
+/** Réponse au défi du serveur : prouve que ce téléphone a la clé, sans l'envoyer. */
+export const signerDefi = (defi: string, { privateKey }: Paire) => s.crypto_sign_detached(`${V}|connexion|${defi}`, privateKey);
+
+export const ouvrirEnveloppe = (enveloppe: Uint8Array, { publicKey, privateKey }: Paire) =>
   s.crypto_box_seal_open(enveloppe, publicKey, privateKey);
 
 export const ecrireReferent = (dossier: string, k: Uint8Array, n: number, c: Contenu) =>
   chiffrer(c, k.subarray(32), entete(dossier, 'R', n));
 
 /** Déchiffre des messages. Un message modifié en route donne `null`. Sans `cles`, seules les réponses s'ouvrent. */
-export const lire = (dossier: string, k: Uint8Array, messages: Chiffre[], cles?: Cles): (Contenu | null)[] =>
+export const lire = (dossier: string, k: Uint8Array, messages: Chiffre[], cles?: Paire): (Contenu | null)[] =>
   messages.map(({ n, sens, corps }) => {
     try {
       const ad = entete(dossier, sens, n);
@@ -116,14 +130,14 @@ export const lire = (dossier: string, k: Uint8Array, messages: Chiffre[], cles?:
   });
 
 /** Ouvre l'enveloppe et déchiffre en un seul appel : K et les messages. */
-export const lireDossier = (dossier: string, enveloppe: Uint8Array, messages: Chiffre[], cles: Cles) => {
+export const lireDossier = (dossier: string, enveloppe: Uint8Array, messages: Chiffre[], cles: Paire) => {
   const k = ouvrirEnveloppe(enveloppe, cles);
   return { k, contenus: lire(dossier, k, messages, cles) };
 };
 
 /** Brouillon du référent, fermé pour lui-même quand l'espace se verrouille. */
 export const sceller = (texte: string, cle: Uint8Array) => s.crypto_box_seal(texte, cle);
-export const desceller = (b: Uint8Array, cles: Cles) => s.to_string(ouvrirEnveloppe(b, cles));
+export const desceller = (b: Uint8Array, cles: Paire) => s.to_string(ouvrirEnveloppe(b, cles));
 
 // ---------- Vérification de la clé du référent ----------
 
@@ -141,9 +155,8 @@ export const empreinte = (cle: Uint8Array): string => {
 export const signatureValide = (octets: Uint8Array, signature: Uint8Array, cle: string): boolean =>
   s.crypto_sign_verify_detached(signature, octets, s.from_base64(cle));
 
-/** Réservé au serveur simulé. En service réel, seul l'outil de l'administrateur signe. */
-export const signer = (octets: Uint8Array, graine: string) =>
-  s.crypto_sign_detached(octets, s.crypto_sign_seed_keypair(s.from_hex(graine)).privateKey);
+/** Seul le téléphone de l'administrateur a cette clé privée. */
+export const signerAnnuaire = (octets: Uint8Array, { privateKey }: Paire) => s.crypto_sign_detached(octets, privateKey);
 
 // ---------- Fichiers ----------
 

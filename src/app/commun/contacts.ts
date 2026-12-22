@@ -11,11 +11,13 @@ import { URGENCES } from '../coeur/textes';
         <a class="pastille" [href]="'tel:' + c.numero" [attr.aria-label]="'Appeler : ' + c.nom">Appeler</a>
       </div>
     }
-    @if (etudiant.ecole(); as e) {
-      <div class="ligne">
-        <p><strong>Cellule d’écoute, {{ e.sigle }}</strong><br><span class="doux">{{ e.ecoute || 'Numéro non fourni par l’établissement' }}</span></p>
-        @if (e.ecoute) { <a class="pastille" [href]="'tel:' + e.ecoute">Appeler</a> }
-      </div>
+    @if (etudiant.lieu(); as e) {
+      @if (e.ecoute) {
+        <div class="ligne">
+          <p><strong>Cellule d’écoute, {{ e.sigle }}</strong><br><span class="doux">{{ e.ecoute }}</span></p>
+          <a class="pastille" [href]="'tel:' + e.ecoute" [attr.aria-label]="'Appeler : cellule d’écoute, ' + e.sigle">Appeler</a>
+        </div>
+      }
     }
   `,
   styles: ':host { display: flex; flex-direction: column }',

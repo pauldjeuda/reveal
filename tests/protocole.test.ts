@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import s from 'libsodium-wrappers-sumo';
 import { normaliser, tirerCode } from '../src/app/coeur/constantes.ts';
 import * as p from '../src/app/coeur/protocole.ts';
+import * as noeud from '../serveur/cles.ts';
 
 await s.ready;
 const secours = p.nouveauSecours();
-const ref = p.clesDuSecours(secours);
-const autre = p.clesDuSecours(p.nouveauSecours());
+const { boite: ref, annuaire: admin } = p.clesDuSecours(secours);
+const { boite: autre, annuaire: autreAdmin } = p.clesDuSecours(p.nouveauSecours());
 const code = tirerCode(6);
 const d = p.nouveauDossier(code, ref.publicKey);
 const signalement = { texte: 'Je suis témoin. ' + 'é'.repeat(4900), pieces: [] };
@@ -48,8 +49,9 @@ test('message modifié, déplacé, renuméroté ou inventé : rejeté', () => {
 
 test('coffre du référent : bonne phrase, mauvaise phrase, restauration', () => {
   const coffre = p.verrouiller(secours, 'le fleuve coule vers la mer');
-  assert.deepEqual(p.deverrouiller(coffre, 'le fleuve coule vers la mer'), ref);
-  assert.throws(() => p.deverrouiller(coffre, 'le fleuve coule vers la mere'));
+  assert.equal(p.ouvrirCoffre(coffre, 'le fleuve coule vers la mer'), secours);
+  assert.deepEqual(p.clesDuSecours(secours).boite, ref);
+  assert.throws(() => p.ouvrirCoffre(coffre, 'le fleuve coule vers la mere'));
   assert.equal(secours.length, 28);
   assert.throws(() => p.clesDuSecours((secours[0] === 'A' ? 'B' : 'A') + secours.slice(1, 26) + '##'));
 });
@@ -61,14 +63,27 @@ test('empreinte : 6 groupes de 5 chiffres, différente pour une autre clé', () 
   assert.notEqual(p.empreinte(ref.publicKey), p.empreinte(autre.publicKey));
 });
 
-test('annuaire : signé accepté, modifié ou signé par un autre refusé', () => {
-  const graine = '11'.repeat(32);
-  const cle = s.to_base64(s.crypto_sign_seed_keypair(s.from_hex(graine)).publicKey);
+test('annuaire : signé par l’administrateur accepté, modifié ou signé par un autre refusé', () => {
+  const cle = s.to_base64(admin.publicKey);
   const octets = s.from_string('{"version":1}');
-  const sig = p.signer(octets, graine);
+  const sig = p.signerAnnuaire(octets, admin);
   assert.ok(p.signatureValide(octets, sig, cle));
   assert.ok(!p.signatureValide(s.from_string('{"version":2}'), sig, cle));
-  assert.ok(!p.signatureValide(octets, p.signer(octets, '22'.repeat(32)), cle));
+  assert.ok(!p.signatureValide(octets, p.signerAnnuaire(octets, autreAdmin), cle));
+});
+
+test('le serveur et l’application calculent les mêmes clés et les mêmes signatures', () => {
+  const code = noeud.nouveauSecours();
+  const cles = p.clesDuSecours(code);
+  assert.equal(noeud.clePublique(code, 'annuaire'), s.to_base64(cles.annuaire.publicKey));
+  assert.equal(noeud.clePublique(code, 'connexion'), s.to_base64(cles.connexion.publicKey));
+  assert.ok(noeud.signatureValide(noeud.messageConnexion('abc'), p.signerDefi('abc', cles.connexion), cles.connexion.publicKey));
+  assert.ok(!noeud.signatureValide(noeud.messageConnexion('abd'), p.signerDefi('abc', cles.connexion), cles.connexion.publicKey));
+});
+
+test('trois clés différentes pour trois usages', () => {
+  const c = p.clesDuSecours(secours);
+  assert.equal(new Set([c.boite, c.connexion, c.annuaire].map((x) => s.to_hex(x.publicKey))).size, 3);
 });
 
 for (const taille of [0, 1, 65536, 65537, 200_000]) {

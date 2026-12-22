@@ -68,10 +68,10 @@ textarea.champ { flex: 1 0 170px; resize: none; line-height: 1.45 }
 .note { padding: 14px 16px; border-radius: 16px; background: var(--conseil-fond); color: var(--conseil) }
 .note.calme { background: var(--calme); color: var(--texte) }
 .note.alerte { background: var(--alerte-fond); color: var(--alerte) }
-.note.demo { font-size: .9375rem; background: none; border: 1px dashed var(--bord-champ); color: var(--doux) }
 .choix { display: block; width: 100%; padding: 16px; border: 2px solid var(--bord); border-radius: 20px; background: var(--surface); text-align: left }
 .choix[aria-checked='true'] { border-color: var(--titre) }
 .choix strong { color: var(--titre) }
+section.choix { cursor: auto }
 .ligne { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 14px 0; border-bottom: 1px solid var(--bord); text-align: left }
 .etiquette { padding: 5px 12px; border-radius: 10px; background: var(--calme); color: var(--titre); font-weight: 700; font-size: .9375rem; align-self: flex-start; white-space: nowrap }
 .etiquette.alerte { background: var(--alerte-fond); color: var(--alerte) }

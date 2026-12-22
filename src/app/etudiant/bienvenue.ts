@@ -1,7 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { IonButton } from '@ionic/angular/ion-button';
 import { NavController } from '@ionic/angular/nav-controller';
-import { Etudiant } from '../coeur/etudiant';
 import { Icone } from '../commun/icone';
 import { Ecran } from '../commun/ecran';
 
@@ -23,5 +22,4 @@ import { Ecran } from '../commun/ecran';
 })
 export default class Bienvenue {
   protected readonly nav = inject(NavController);
-  constructor() { inject(Etudiant).charger(); }
 }

@@ -2,15 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { IonButton } from '@ionic/angular/ion-button';
 import { NavController } from '@ionic/angular/nav-controller';
 import { Etudiant } from '../coeur/etudiant';
-import { Echec } from '../coeur/serveur';
+import { expliquer } from '../coeur/textes';
 import { Ecran } from '../commun/ecran';
 import { SaisieCode } from '../commun/saisie-code';
-
-const MESSAGES: Record<string, string> = {
-  CODE_INCONNU: 'Code incorrect ou dossier supprimé.',
-  TROP_ESSAIS: 'Trop de codes faux. Réessayez dans une heure.',
-  RESEAU: 'Pas de réseau. Réessayez quand la connexion revient.',
-};
 
 @Component({
   selector: 'rv-reprendre',
@@ -43,7 +37,7 @@ export default class Reprendre {
       await this.etudiant.ouvrir(this.code());
       this.nav.navigateRoot('/dossier');
     } catch (e) {
-      this.erreur.set(MESSAGES[e instanceof Echec ? e.code : 'CODE_INCONNU']);
+      this.erreur.set(expliquer(e, 'Code incorrect ou dossier supprimé.'));
     }
     this.attente.set(false);
   }

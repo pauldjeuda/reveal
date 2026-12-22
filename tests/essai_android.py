@@ -1,4 +1,7 @@
-"""Essai de l'APK sur un téléphone Android virtuel : un signalement complet, puis le retour avec le code."""
+"""
+Essai de l'APK sur un téléphone Android virtuel, avec un vrai serveur.
+Les trois rôles partagent le même téléphone : administrateur, deux référents, étudiant.
+"""
 import re
 import subprocess
 import sys
@@ -36,11 +39,28 @@ def attendre(motif, champ=False, delai=60):
     sys.exit(f"ÉCHEC : « {motif} » introuvable")
 
 
-def toucher(motif, champ=False):
-    n, _ = attendre(motif, champ)
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-    time.sleep(1.5)
+def cadre(n):
+    return list(map(int, re.findall(r"\d+", n.get("bounds"))))
+
+
+LARGEUR, HAUTEUR = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+
+
+def toucher(motif, champ=False, rang=0):
+    """Touche un élément, en faisant défiler l'écran s'il est plus bas."""
+    for _ in range(8):
+        attendre(motif, champ)
+        trouves = [n for n in noeuds() if (n.get("class") == "android.widget.EditText" or not champ)
+                   and re.search(motif, n.get("text") or n.get("content-desc") or n.get("hint") or "")]
+        if len(trouves) > rang:
+            x1, y1, x2, y2 = cadre(trouves[rang])
+            if y2 - y1 > 20 and HAUTEUR * 0.08 < (y1 + y2) / 2 < HAUTEUR * 0.96:
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                time.sleep(1.5)
+                return
+        adb("shell", "input", "swipe", str(LARGEUR // 2), str(int(HAUTEUR * .7)), str(LARGEUR // 2), str(int(HAUTEUR * .4)), "400")
+        time.sleep(1)
+    sys.exit(f"ÉCHEC : « {motif} » jamais visible")
 
 
 def ecrire(texte):
@@ -54,6 +74,12 @@ def fermer_clavier():
         time.sleep(1)
 
 
+def remplir(rang, texte):
+    toucher("", champ=True, rang=rang)
+    ecrire(texte)
+    fermer_clavier()
+
+
 def capture_noire():
     """Vrai si la capture d'écran est refusée ou si le milieu de l'image est entièrement noir."""
     brut = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
@@ -65,6 +91,77 @@ def capture_noire():
     return not any(any(milieu[c::4]) for c in range(3))
 
 
+def autoriser():
+    """Accepte la demande d'Android pour la caméra ou le micro, si elle apparaît."""
+    for _ in range(6):
+        for n in noeuds():
+            if re.search("^(While using the app|Lorsque vous utilisez)", n.get("text") or ""):
+                x1, y1, x2, y2 = cadre(n)
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                time.sleep(1.5)
+                return True
+        time.sleep(1)
+    return False
+
+
+PHRASE = "le fleuve coule vers la mer"
+
+
+def ouvrir_espace(nom=None):
+    if nom:
+        toucher(f"^{nom}$")
+    remplir(0, PHRASE)
+    toucher("^Ouvrir$")
+
+
+def creer_code(rang):
+    toucher("^Créer son code d’activation$", rang=rang)
+    _, t = attendre("^Code d’activation :")
+    return re.sub(r"[^0-9A-Z]", "", t.split(":")[1])
+
+
+def activer(code):
+    """Active l'espace d'un référent et renvoie les 30 chiffres à dicter."""
+    if any("autre espace" in (n.get("text") or "") for n in noeuds()):
+        toucher("autre espace")
+    toucher("^Activer mon espace")
+    remplir(0, code)
+    remplir(1, PHRASE)
+    remplir(2, PHRASE)
+    toucher("^Activer$")
+    attendre("^Notez votre code de secours")
+    textes = [n.get("text") or "" for n in noeuds()]
+    groupes = [t for t in textes if re.fullmatch("[0-9A-Z]{4}", t)]
+    demande = int(re.search(r"groupe n° (\d)", " ".join(textes)).group(1))
+    if len(groupes) != 7:
+        sys.exit(f"ÉCHEC : {len(groupes)} groupes lus dans le code de secours")
+    remplir(0, groupes[demande - 1])
+    toucher("^C’est noté$")
+    attendre("vous confirme$")
+    toucher("^Le scan ne marche pas")
+    _, chiffres = attendre(r"^(\d{5} ?){6}$")
+    toucher("^Verrouiller$")
+    return chiffres.replace(" ", "")
+
+
+def confirmer(nom, chiffres, premiere_fois):
+    ouvrir_espace("Administrateur")
+    toucher("^Campus d’Eyang")
+    toucher(f"^Confirmer {nom}$")
+    if premiere_fois:
+        print("Autorisation de la caméra demandée et acceptée :", autoriser())
+        time.sleep(3)
+        if any("n’est pas disponible" in (n.get("text") or "") for n in noeuds()):
+            sys.exit("ÉCHEC : la caméra ne s'ouvre pas")
+    toucher("^Le scan ne marche pas")
+    remplir(0, chiffres)
+    toucher("^Confirmer$")
+    attendre("C’est confirmé")
+    print(nom, "est confirmé : l'annuaire est signé et publié")
+    toucher("^Terminer$")
+
+
+secours_admin = sys.argv[2]
 print(adb("install", "-r", sys.argv[1]).strip())
 print("Accueil d'Android, capture noire :", capture_noire())
 adb("logcat", "-c")
@@ -74,35 +171,83 @@ noire = capture_noire()
 print("Reveal affiché, capture noire :", noire)
 if not noire:
     sys.exit("ÉCHEC : l'écran de Reveal peut être capturé")
+
+# ---------- Administrateur ----------
 toucher("^Commencer$")
+toucher("^À propos$")
+toucher("^Espace professionnel")
+toucher("^Utiliser mon code de secours")
+remplir(0, secours_admin)
+remplir(1, PHRASE)
+remplir(2, PHRASE)
+toucher("^Ouvrir mon espace$")
+attendre("^Établissements$")
+print("Administrateur connecté, première liste signée")
+toucher("^Campus d’Eyang")
+code_edwige = creer_code(0)
+toucher("^Verrouiller$")
+
+# ---------- Deux référents ----------
+chiffres = activer(code_edwige)
+confirmer("Edwige", chiffres, True)
+code_vitale = creer_code(0)
+toucher("^Verrouiller$")
+chiffres = activer(code_vitale)
+confirmer("Vitale", chiffres, False)
+attendre("^Ce campus est ouvert")
+toucher("^Verrouiller$")
+toucher("^Quitter$")
+
+# ---------- Étudiant, avec un son ----------
 toucher("^Faire un signalement$")
-toucher("", champ=True)
-ecrire("ueb")
-fermer_clavier()
-toucher("Exemple B")
+toucher("^Campus d’Eyang")
 toucher("^Continuer$")
-toucher("Anne")
+toucher("^Edwige")
 toucher("^Continuer$")
 toucher("^Je suis témoin")
 toucher("^Menaces")
 toucher("^Continuer$")
-toucher("^Continuer sans fichier$")
+toucher("^Enregistrer un son")
+print("Autorisation du micro demandée et acceptée :", autoriser())
+attendre("Enregistrement du son")
+time.sleep(4)
+toucher("^Arrêter et garder$")
+_, son = attendre("^Son, ")
+print("Son enregistré :", son)
+toucher("^Continuer$")
 _, annonce = attendre("^Votre code")
 code = re.sub(r"[^0-9A-Z]", "", annonce.split(":")[1])
-print("Code affiché :", len(code), "caractères")
-toucher("", champ=True)
-ecrire(code)
-fermer_clavier()
-toucher("^Envoyer le signalement$")
+remplir(0, code)
+toucher("^Envoyer$")
 attendre("Votre message est parti")
-print("Signalement chiffré et envoyé")
+print("Signalement envoyé au serveur, avec son fichier")
 toucher("^Terminer$")
+
+# ---------- Edwige lit et répond ----------
+toucher("^À propos$")
+toucher("^Espace professionnel")
+ouvrir_espace("Edwige")
+toucher("^Dossier ")
+attendre("Je suis témoin. Menaces.")
+toucher("^Son, ")
+time.sleep(4)
+if any("n’a pas pu être ouvert" in (n.get("text") or "") for n in noeuds()):
+    sys.exit("ÉCHEC : le son ne s'ouvre pas")
+toucher("^Répondre$")
+toucher("^Merci de m’avoir écrit")
+toucher("^Envoyer$")
+attendre("^Répondre$")
+print("Edwige a lu le signalement, ouvert le son et répondu")
+toucher("^Verrouiller$")
+toucher("^Quitter$")
+
+# ---------- L'étudiant revient ----------
 toucher("^Reprendre avec mon code$")
-toucher("", champ=True)
-ecrire(code)
-fermer_clavier()
+remplir(0, code)
 toucher("^Ouvrir mon dossier$")
+attendre("^Réponse reçue$")
+attendre("Je prends votre message au sérieux")
 attendre("n’est plus affiché")
-print("Dossier rouvert avec le code, signalement non affiché")
+print("L'étudiant lit la réponse avec son code ; son signalement n'est pas réaffiché")
 plantages = [l for l in adb("logcat", "-d", "AndroidRuntime:E", "*:S").splitlines() if "cm.reveal.app" in l]
 sys.exit("ÉCHEC : plantage\n" + "\n".join(plantages) if plantages else 0)

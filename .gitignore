@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 android/app/src/main/assets/public/
 *.apk
+serveur/donnees/
+*.y4m
+essai.json
+serveur.log

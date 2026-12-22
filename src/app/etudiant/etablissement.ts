@@ -2,10 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { IonButton } from '@ionic/angular/ion-button';
 import { NavController } from '@ionic/angular/nav-controller';
 import { simplifier } from '../coeur/constantes';
-import { Etudiant } from '../coeur/etudiant';
-import type { Ecole } from '../coeur/serveur';
+import { Etudiant, type Lieu } from '../coeur/etudiant';
+import { expliquer } from '../coeur/textes';
 import { Contacts } from '../commun/contacts';
 import { Ecran } from '../commun/ecran';
+
+const AFFICHES = 20;
 
 @Component({
   selector: 'rv-etablissement',
@@ -13,61 +15,59 @@ import { Ecran } from '../commun/ecran';
   template: `
     <rv-ecran [etape]="1">
       <h1>Où étudiez-vous ?</h1>
-      <label>Nom ou sigle de l’établissement
-        <input class="champ" type="search" autocomplete="off" spellcheck="false" [value]="recherche()" (input)="chercher($any($event.target).value)">
+      <label>Votre établissement ou votre campus
+        <input class="champ" type="search" placeholder="Rechercher" autocomplete="off" spellcheck="false" [value]="recherche()" (input)="chercher($any($event.target).value)">
       </label>
-      @switch (etudiant.echecAnnuaire()) {
-        @case ('RESEAU') {
-          <p class="note alerte" role="alert">Pas de réseau. Reveal ne peut pas vérifier la liste des établissements.</p>
-          <button class="lien" (click)="etudiant.charger()">Réessayer</button>
-        }
-        @case ('ANNUAIRE_REFUSE') {
-          <p class="note alerte" role="alert">La liste des établissements n’est pas authentique ou n’est plus à jour. Par sécurité, l’envoi est bloqué.</p>
-          <rv-contacts />
-        }
-        @default {
-          <div role="radiogroup" aria-label="Établissements trouvés" class="liste">
-            @for (e of trouves(); track e.id) {
-              <button class="choix" role="radio" [attr.aria-checked]="e.id === etudiant.ecole()?.id" (click)="choisir(e)">
-                <strong>{{ e.nom }}</strong><br><span class="doux">{{ e.ville }}, {{ e.campus }}</span>
-              </button>
-            }
-          </div>
-          @if (recherche() && !trouves().length) { <p class="doux" role="status">Aucun établissement ne porte ce nom.</p> }
-          <button class="lien" (click)="absent.set(true)">Je ne trouve pas mon établissement</button>
-          @if (absent()) {
-            <p class="note" role="status">Votre établissement n’est pas encore dans Reveal : aucun message ne peut lui être envoyé. Si vous avez besoin d’aide, appelez.</p>
-            <rv-contacts />
+      @if (etudiant.echecListe()) {
+        <p class="note alerte" role="alert">{{ erreur() }}</p>
+        <button class="lien" (click)="etudiant.charger()">Réessayer</button>
+        <rv-contacts />
+      } @else if (!etudiant.charge()) {
+        <p class="doux" role="status">Chargement…</p>
+      } @else {
+        <div role="radiogroup" aria-label="Campus trouvés" class="liste">
+          @for (l of trouves(); track l.id) {
+            <button class="choix" role="radio" [attr.aria-checked]="l.id === etudiant.lieu()?.id" (click)="choisir(l)">
+              <strong>{{ l.campus }}</strong><br><span class="doux">{{ l.nom }}, {{ l.ville }}</span>
+            </button>
           }
+        </div>
+        @if (!trouves().length) { <p class="doux" role="status">{{ recherche() ? 'Aucun campus ne correspond.' : 'Aucun campus n’est encore ouvert dans Reveal.' }}</p> }
+        <button class="lien" (click)="absent.set(true)">Je ne trouve pas mon campus</button>
+        @if (absent()) {
+          <p class="note" role="status">Votre campus n’est pas encore dans Reveal : aucun message ne peut lui être envoyé. Si vous avez besoin d’aide, appelez.</p>
+          <rv-contacts />
         }
       }
       <ng-container pied>
-        @if (etudiant.ecole()) { <p class="note">Vérifiez la ville et le campus : votre message partira au référent de cet établissement.</p> }
-        <ion-button expand="block" [disabled]="!etudiant.ecole()" (click)="nav.navigateForward('/signaler/referent')">Continuer</ion-button>
+        @if (etudiant.lieu(); as l) { <p class="note">Votre message partira à un référent de {{ l.sigle }}, {{ l.campus }}. Vérifiez que c’est bien le vôtre.</p> }
+        <ion-button expand="block" [disabled]="!etudiant.lieu()" (click)="nav.navigateForward('/signaler/referent')">Continuer</ion-button>
       </ng-container>
     </rv-ecran>
   `,
   styles: '.liste { display: flex; flex-direction: column; gap: 12px }',
 })
-export default class Etablissement {
+export default class ChoixCampus {
   protected readonly nav = inject(NavController);
   protected readonly etudiant = inject(Etudiant);
   protected readonly recherche = signal('');
   protected readonly absent = signal(false);
-  private readonly index = computed(() => (this.etudiant.ecoles() ?? []).map((e) => ({ e, cle: simplifier(`${e.nom} ${e.sigle} ${e.ville}`) })));
+  protected readonly erreur = computed(() => expliquer(this.etudiant.echecListe(), 'La liste des établissements n’a pas pu être chargée.', { AUCUN_ANNUAIRE: 'Aucun établissement n’est encore ouvert dans Reveal.' }));
+  private readonly index = computed(() => this.etudiant.lieux().map((l) => ({ l, cle: simplifier(`${l.nom} ${l.sigle} ${l.campus} ${l.ville}`) })));
   protected readonly trouves = computed(() => {
-    const t = simplifier(this.recherche().trim());
-    return t ? this.index().filter(({ cle }) => cle.includes(t)).map(({ e }) => e) : [];
+    const mots = simplifier(this.recherche()).split(/\s+/);
+    return this.index().filter(({ cle }) => mots.every((m) => cle.includes(m))).slice(0, AFFICHES).map(({ l }) => l);
   });
 
-  constructor() { if (!this.etudiant.ecoles()) this.etudiant.charger(); }
+  /** La liste est rechargée à chaque signalement : un référent remplacé n'est jamais proposé. */
+  constructor() { this.etudiant.charger(); }
 
   protected chercher(t: string): void {
     this.recherche.set(t);
-    this.etudiant.ecole.set(null);
+    this.etudiant.lieu.set(null);
   }
-  protected choisir(e: Ecole): void {
-    this.etudiant.ecole.set(e);
+  protected choisir(l: Lieu): void {
+    this.etudiant.lieu.set(l);
     this.etudiant.referent.set(null);
   }
 }

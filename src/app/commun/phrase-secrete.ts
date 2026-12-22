@@ -13,7 +13,7 @@ import { Component, computed, model, signal } from '@angular/core';
     </label>
     @if (longue() && b().length >= a().length && a() !== b()) { <p class="note alerte" role="alert">Les deux phrases sont différentes.</p> }
     <button type="button" class="lien" (click)="visible.set(!visible())">{{ visible() ? 'Masquer' : 'Afficher' }} la phrase</button>
-    <p class="note">Cette phrase protège tous vos dossiers. Elle ne quitte jamais ce téléphone.</p>
+    <p class="note">Elle ouvre votre espace sur ce téléphone. Personne d’autre ne la connaît.</p>
   `,
   styles: ':host { display: flex; flex-direction: column; gap: 18px }',
 })

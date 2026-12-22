@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { type CanActivateFn, type CanDeactivateFn, Router, type Routes } from '@angular/router';
-import { Espace } from './coeur/espace';
+import { type Role, Session } from './coeur/session';
 import { Etudiant } from './coeur/etudiant';
 import { Confirmation } from './commun/confirmer';
 
-const deverrouille: CanActivateFn = () => !!inject(Espace).session() || inject(Router).parseUrl('/referent');
+const reserve = (role: Role): CanActivateFn => () => inject(Session).ouverte()?.role === role || inject(Router).parseUrl('/espace');
 
 /** Revenir à l'accueil abandonne le signalement : prévenir si un texte est commencé, puis tout oublier. */
 const abandonner: CanDeactivateFn<unknown> = async (_page, _route, _etat, { url }) => {
@@ -32,18 +32,32 @@ export const routes: Routes = [
   { path: 'reprendre', loadComponent: () => import('./etudiant/reprendre') },
   { path: 'dossier', loadComponent: () => import('./etudiant/dossier') },
 
-  { path: 'referent', loadComponent: () => import('./referent/deverrouiller') },
-  { path: 'referent/activer', loadComponent: () => import('./referent/activer') },
-  { path: 'referent/restaurer', loadComponent: () => import('./referent/restaurer') },
+  { path: 'espace', loadComponent: () => import('./espace/ouvrir') },
+  { path: 'espace/activer', loadComponent: () => import('./espace/activer') },
+  { path: 'espace/retrouver', loadComponent: () => import('./espace/retrouver') },
+  { path: 'espace/secours', canActivate: [reserve('referent')], loadComponent: () => import('./espace/secours') },
+  { path: 'espace/confirmation', canActivate: [reserve('referent')], loadComponent: () => import('./espace/confirmation') },
   {
     path: 'referent',
-    canActivateChild: [deverrouille],
+    canActivateChild: [reserve('referent')],
     children: [
-      { path: 'secours', loadComponent: () => import('./referent/secours') },
-      { path: 'cle', loadComponent: () => import('./referent/cle') },
       { path: 'dossiers', loadComponent: () => import('./referent/dossiers') },
       { path: 'dossier', loadComponent: () => import('./referent/lire') },
       { path: 'repondre', loadComponent: () => import('./referent/repondre') },
+    ],
+  },
+  {
+    path: 'admin',
+    canActivateChild: [reserve('admin')],
+    children: [
+      { path: '', loadComponent: () => import('./admin/accueil') },
+      { path: 'etablissement/nouveau', data: { sujet: 'nouvel-etablissement' }, loadComponent: () => import('./admin/fiche') },
+      { path: 'etablissement/:id', data: { sujet: 'etablissement' }, loadComponent: () => import('./admin/fiche') },
+      { path: 'etablissement/:id/campus', data: { sujet: 'nouveau-campus' }, loadComponent: () => import('./admin/fiche') },
+      { path: 'campus/:id', loadComponent: () => import('./admin/campus') },
+      { path: 'campus/:id/modifier', data: { sujet: 'campus' }, loadComponent: () => import('./admin/fiche') },
+      { path: 'referent/:id', data: { sujet: 'referent' }, loadComponent: () => import('./admin/fiche') },
+      { path: 'confirmer/:id', loadComponent: () => import('./admin/confirmer') },
     ],
   },
 ];

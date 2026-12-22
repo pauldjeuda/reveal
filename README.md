@@ -1,68 +1,84 @@
 # Reveal
 
-Application Android pour signaler un harcèlement à un référent de son établissement, sans dire qui l'on est. Le signalement est chiffré de bout en bout.
+Application Android pour signaler un harcèlement à un référent de son établissement, sans dire qui l'on est.
 
-**Version 1.0.0, premier APK.** Le chiffrement est réel. Le serveur est **simulé dans le téléphone** : rien ne passe d'un téléphone à l'autre, et les établissements sont fictifs. N'écrivez rien de réel.
+Trois espaces dans la même application :
 
-## Installer l'APK
+| Espace | Entrée | Ce qu'il permet |
+|---|---|---|
+| **Signaleur** | Ouverture de l'application, sans compte | Choisir son campus et son référent, écrire, joindre photo, son ou vidéo, revenir avec un code |
+| **Référent** | À propos, Espace professionnel | Lire, répondre, clôturer ou rouvrir ses dossiers |
+| **Administrateur** | À propos, Espace professionnel | Gérer établissements et campus, inviter et confirmer les référents, signer la liste. Il n'accède à aucun message |
 
-Page **Releases** du dépôt, version « Reveal, APK à tester » :
+## Mettre en service
 
-Un seul fichier : `Reveal.apk`. L'application s'affiche normalement, mais les captures et les enregistrements d'écran sont interdits.
+Il faut un ordinateur qui reste allumé et connecté : c'est le serveur. Aucune bibliothèque à installer pour lui, Node suffit.
 
-Android demande d'autoriser l'installation depuis le navigateur : c'est normal hors du Play Store.
+1. Installer [Node.js](https://nodejs.org) 24 ou plus, et [Tailscale](https://tailscale.com/download), puis se connecter à Tailscale.
+2. Récupérer ce code et ouvrir un terminal dans son dossier.
+3. `npm run installer` : crée les clés, ouvre une adresse HTTPS fixe et affiche une seule fois le **code de secours de l'administrateur**. À noter sur papier.
+4. Envoyer `reveal.config.json` sur GitHub : `git commit -am "Adresse du serveur" && git push`. L'APK relié à ce serveur se fabrique et apparaît dans **Releases**.
+5. `npm run serveur`, et laisser la fenêtre ouverte. Pour vérifier depuis un téléphone : ouvrir `https://votre-adresse/sante`.
 
-## Essayer tout le parcours sur un seul téléphone
+Ensuite, dans l'application :
 
-1. **Référent :** À propos, Ouvrir l'espace référent, Activer mon espace. Code d'activation : `REVA24`. Choisissez une phrase de cinq mots.
-2. Recopiez le groupe demandé du code de secours, puis touchez « L'administrateur a confirmé ». L'Université Exemple A devient trouvable. Quittez l'espace.
-3. **Étudiant :** Faire un signalement, cherchez `UEA`, écrivez à Mme Claire Exemple, notez le code, envoyez.
-4. **Référent :** déverrouillez, lisez, répondez.
-5. **Étudiant :** Reprendre avec mon code.
+1. **Administrateur :** À propos, Espace professionnel, « Utiliser mon code de secours ». La première liste est signée : Institut Universitaire Saint Jean, campus d'Eyang (Edwige, Vitale) et d'Etokkoss (Carole, Hermann).
+2. Ouvrir un campus, « Créer son code d'activation », et remettre ce code au référent en main propre.
+3. **Référent :** « Activer mon espace », noter son code de secours, puis montrer le QR code affiché.
+4. **Administrateur :** « Confirmer », puis scanner. Quand les deux référents d'un campus sont confirmés, les étudiants voient ce campus.
 
-Pour essayer la restauration : « Restaurer mes dossiers », puis « utiliser le code d'exemple ». Vous devenez la titulaire de l'Université Exemple B.
+## Architecture
 
-## Développer
-
-Node 24 et, pour l'APK, JDK 21 et Android SDK.
-
-```bash
-npm ci
-npm start            # http://localhost:4200
-npm test             # chiffrement
-npm run build && npm run test:e2e   # parcours complets, Chrome requis
-npm run android && cd android && ./gradlew assembleRelease
 ```
-
-Chaque envoi sur `main` ou `reveal-app` lance les tests, fabrique l'APK, le publie, puis l'essaie sur un téléphone Android virtuel (`.github/workflows/apk.yml`).
-
-## Organisation
+Téléphone                                          Ordinateur du serveur
+écrans → mémoire → chiffrement (fil séparé)  ──HTTPS──▶  serveur Node → SQLite (reveal.db) + fichiers chiffrés
+```
 
 | Dossier | Rôle |
 |---|---|
-| `src/app/coeur/protocole.ts` | Tout le chiffrement, avec libsodium. Tourne dans un fil séparé (`crypto.worker.ts`). |
-| `src/app/coeur/serveur.ts` | Contrat du serveur. `serveur-simule.ts` l'applique dans le téléphone. |
-| `src/app/coeur/etudiant.ts`, `espace.ts` | États de l'étudiant et du référent, en mémoire. |
-| `src/app/etudiant`, `referent`, `commun` | Écrans. |
-| `src/app/coeur/textes.ts` | Phrases préremplies et numéros d'urgence. |
+| `src/app/coeur/protocole.ts` | Tout le chiffrement, avec libsodium |
+| `src/app/coeur/` | Client du serveur, liste signée, sessions, états de l'étudiant, du référent et de l'administrateur |
+| `src/app/etudiant`, `espace`, `referent`, `admin`, `commun` | Écrans |
+| `serveur/serveur.ts`, `base.ts` | Serveur HTTP et base, sans dépendance |
+| `tests/` | Chiffrement, attaques contre le serveur, parcours à trois téléphones, essai sur Android |
 
-Angular et Ionic en composants autonomes. Six composants Ionic : application, navigation, en-tête, contenu, pied, bouton, plus la fenêtre de confirmation. Aucun service tiers, aucune statistique, aucune police distante.
+### Qui peut lire quoi
 
-## Ce qui reste sur le téléphone
+| | Signalement et fichiers | Réponses du référent |
+|---|---|---|
+| Référent choisi | Oui | Oui |
+| Étudiant, avec son code | Non, jamais réaffiché | Oui |
+| Autre référent, administrateur | Non | Non |
+| Voleur du code à 6 caractères | Non | Oui |
+| Voleur de la base seule | Non | Non |
+| Personne qui contrôle entièrement le serveur | Non | Oui, après quelques semaines de calcul |
 
-- **Étudiant :** rien. Texte, fichiers et code vivent en mémoire et disparaissent à la fermeture.
-- **Référent :** son code de secours, chiffré par sa phrase secrète.
-- **Démonstration seulement :** la base du serveur simulé, qui ne contient que des données chiffrées.
+Le serveur voit : le référent choisi, les dates, les tailles, l'état des dossiers, et l'adresse réseau le temps de la connexion (jamais enregistrée).
 
-## Avant un service réel
+### Comment
 
-- Écrire le vrai serveur et l'outil de l'administrateur sur ordinateur, puis remplacer `ServeurSimule` dans `src/main.ts` et supprimer `demo.ts`. Le serveur doit ajouter ce que la simulation ne fait pas : authentifier chaque requête, chiffrer le casier avec une clé gardée hors de la base, limiter les essais par adresse.
-- Tirer une nouvelle clé de signature de l'annuaire. Celle de la démonstration est dans l'application, donc publique.
-- Remplacer `android/app/demo.keystore` par une clé secrète.
-- Refaire vérifier les numéros d'urgence par une autorité camerounaise. Sources relevées le 22 décembre 2026 : [Affaires étrangères du Canada](https://voyage.gc.ca/fr/assistance/ambassades-consulats/cameroun) (117, 118, 119) et [de Belgique](https://diplomatie.belgium.be/fr/pays/cameroun/voyager-au-cameroun-conseils-aux-voyageurs/informations-pratiques-pour-le-cameroun) (113).
+- **Dossier.** Le téléphone tire une clé K au hasard. Le signalement est chiffré avec K (XChaCha20-Poly1305), puis fermé avec la clé publique du référent (X25519). K est rangée dans une enveloppe pour le référent et dans un casier ouvert par le code de l'étudiant (Argon2id, 64 Mio, 3 passes).
+- **Serveur.** Le casier reçoit une seconde serrure (AES-256-GCM) et le jeton d'accès n'est gardé qu'en empreinte (HMAC-SHA-256), avec deux clés gardées dans `serveur/donnees/secrets.json`, hors de la base.
+- **Connexion.** Référents et administrateur signent un défi à usage unique (Ed25519). Aucun mot de passe ne circule.
+- **Liste des établissements.** Signée (Ed25519) sur le téléphone de l'administrateur. La clé publique est inscrite dans l'APK. L'application refuse une liste modifiée, périmée (30 jours) ou plus ancienne que la dernière vue. Elle est signée de nouveau quand l'administrateur ouvre son espace.
+- **Confirmation d'un référent.** L'administrateur compare en personne la clé reçue par le serveur avec celle du téléphone, par QR code ou par 30 chiffres. Un serveur malveillant ne peut pas glisser sa propre clé.
+- **Limites d'essais.** 40 codes faux par heure et par adresse, 300 au total ; 10 codes d'activation faux par heure.
+- **Suppressions.** Dossier clos après 90 jours, dossier sans activité après 12 mois. Copie de la base chaque jour, sept gardées : une donnée supprimée peut y rester sept jours.
 
-## Limites connues
+## Développer
 
-- Avec un code à 6 caractères, celui qui contrôle entièrement le serveur peut lire les **réponses du référent** après quelques semaines de calcul. Il ne peut jamais lire le signalement.
-- JavaScript ne garantit pas l'effacement immédiat des clés en mémoire.
-- Pas de notification : l'étudiant et le référent reviennent d'eux-mêmes.
+```bash
+npm ci
+npm test                                   # chiffrement et attaques contre le serveur
+CHROME=/chemin/vers/chrome npm run test:e2e   # trois téléphones, vrai serveur
+```
+
+Chaque envoi sur `finale` ou `main` lance les tests, joue les trois rôles sur un téléphone Android virtuel, puis publie l'APK si `reveal.config.json` est rempli.
+
+## À garder en tête
+
+- **Sauvegarder `serveur/donnees/`** sur un autre support, `secrets.json` à part. Sans ce fichier, les étudiants ne peuvent plus revenir avec leur code.
+- **Code de secours de l'administrateur perdu :** il faut réinstaller et publier un nouvel APK. Gardez-le sous clé, en deux exemplaires.
+- **Clé qui signe l'APK :** `android/app/demo.keystore` est publique. Avant une diffusion large, créez une clé secrète et gardez-la hors du dépôt.
+- **Numéros d'urgence** relevés le 22 décembre 2026 : [Canada](https://voyage.gc.ca/fr/assistance/ambassades-consulats/cameroun) (117, 118, 119) et [Belgique](https://diplomatie.belgium.be/fr/pays/cameroun/voyager-au-cameroun-conseils-aux-voyageurs/informations-pratiques-pour-le-cameroun) (113). À faire confirmer par une autorité camerounaise.
+- Pas de notification : elles passeraient par un service tiers qui connaît l'appareil.

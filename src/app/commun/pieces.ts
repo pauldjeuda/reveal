@@ -20,7 +20,7 @@ import { Icone } from './icone';
       @for (p of pieces(); track p; let i = $index) {
         <div class="ligne">
           <rv-icone [nom]="p.type" />
-          <p>{{ noms[p.type] }}, {{ p.duree ? duree(p.duree) + ', ' : '' }}{{ poids(p.blob.size) }}<br><span class="doux">{{ p.type === 'photo' ? 'Position retirée' : 'Sans position ni modèle de téléphone' }}</span></p>
+          <p>{{ noms[p.type] }}, {{ p.duree ? duree(p.duree) + ', ' : '' }}{{ poids(p.blob.size) }}<br><span class="doux">{{ p.type === 'photo' ? 'Lieu et date retirés' : 'Sans lieu ni date' }}</span></p>
           <button class="lien rouge" (click)="retirer(i)">Retirer</button>
         </div>
       }

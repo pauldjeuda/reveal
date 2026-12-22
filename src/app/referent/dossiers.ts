@@ -1,13 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
-import { IonButton } from '@ionic/angular/ion-button';
 import { NavController } from '@ionic/angular/nav-controller';
-import { jour } from '../coeur/constantes';
+import { RYTHME_MS, jour } from '../coeur/constantes';
 import { type DossierRecu, Espace } from '../coeur/espace';
+import { expliquer } from '../coeur/textes';
 import { Ecran } from '../commun/ecran';
 
 @Component({
   selector: 'rv-dossiers',
-  imports: [Ecran, IonButton],
+  imports: [Ecran],
   template: `
     <rv-ecran [retour]="false" action="verrouiller">
       <h1>Dossiers</h1>
@@ -25,11 +25,11 @@ import { Ecran } from '../commun/ecran';
             @else { <span class="etiquette">En cours</span> }
           </button>
         } @empty {
-          @if (!attente()) { <p class="note calme">{{ clos() ? 'Aucun dossier clos.' : 'Aucun dossier à traiter. Revenez le prochain jour ouvré : Reveal n’envoie pas de notification.' }}</p> }
+          @if (charge()) { <p class="note calme">{{ clos() ? 'Aucun dossier clos.' : 'Aucun dossier à traiter. Les nouveaux messages apparaissent ici. Consultez Reveal chaque jour ouvré.' }}</p> }
+          @else if (!erreur()) { <p class="doux" role="status">Chargement…</p> }
         }
       </div>
-      @if (erreur()) { <p class="note alerte" role="alert">Pas de réseau. La liste n’est pas à jour.</p> }
-      <ion-button pied class="second" expand="block" [disabled]="attente()" (click)="actualiser()">{{ attente() ? 'Vérification…' : 'Actualiser' }}</ion-button>
+      @if (erreur()) { <p class="note alerte" role="alert">{{ erreur() }}</p> }
     </rv-ecran>
   `,
   styles: '.filtres { display: flex; gap: 8px }',
@@ -38,11 +38,16 @@ export default class Dossiers {
   private readonly nav = inject(NavController);
   protected readonly espace = inject(Espace);
   protected readonly clos = signal(false);
-  protected readonly attente = signal(false);
-  protected readonly erreur = signal(false);
+  protected readonly charge = signal(false);
+  protected readonly erreur = signal('');
+  private minuterie?: ReturnType<typeof setInterval>;
 
   /** Appelé par Ionic à chaque affichage de l'écran, retour compris. */
-  ionViewWillEnter(): void { this.actualiser(); }
+  ionViewWillEnter(): void {
+    this.actualiser();
+    this.minuterie = setInterval(() => { if (!document.hidden) this.actualiser(); }, RYTHME_MS);
+  }
+  ionViewWillLeave(): void { clearInterval(this.minuterie); }
 
   protected detail(d: DossierRecu): string {
     if (d.clos) return `Clos le ${jour(d.clos)}`;
@@ -51,18 +56,21 @@ export default class Dossiers {
   }
 
   protected async actualiser(): Promise<void> {
-    this.attente.set(true);
     try {
       await this.espace.actualiser();
-      this.erreur.set(false);
-    } catch {
-      this.erreur.set(true);
+      this.charge.set(true);
+      this.erreur.set('');
+    } catch (e) {
+      this.erreur.set(expliquer(e, 'La liste n’a pas pu être chargée.'));
     }
-    this.attente.set(false);
   }
 
   protected async ouvrir(d: DossierRecu): Promise<void> {
-    await this.espace.ouvrir(d);
-    this.nav.navigateForward('/referent/dossier');
+    try {
+      await this.espace.ouvrir(d.id);
+      this.nav.navigateForward('/referent/dossier');
+    } catch (e) {
+      this.erreur.set(expliquer(e, 'Ce dossier n’a pas pu être ouvert.'));
+    }
   }
 }

@@ -1,19 +1,32 @@
 name: APK
 
-# À chaque envoi sur main ou reveal-app : tests, fabrication de l'APK, publication dans « Releases », puis essai sur un téléphone Android virtuel.
+# À chaque envoi : tests, essai complet sur un téléphone Android virtuel, puis publication de l'APK relié au vrai serveur.
 on:
   push:
-    branches: [main, reveal-app]
+    branches: [main, finale]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CHROME: /usr/bin/google-chrome
+
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:e2e
+
   fabriquer:
     runs-on: ubuntu-latest
     steps:
@@ -23,31 +36,35 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
-      - run: npm test
-      - run: npm run android
-      - run: npm run test:e2e
-        env: { CHROME: /usr/bin/google-chrome }
-      - name: Fabriquer l'APK
+      - name: APK d'essai, relié au serveur du banc d'essai
+        env: { REVEAL_ESSAI: '1' }
         run: |
+          node tests/serveur_essai.ts preparer
+          npx ng build && node outils/configurer.ts essai.json && npx cap sync android
+          cd android && bash gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../essai.apk
+      - name: L'adresse du serveur est-elle connue ?
+        id: config
+        run: node -e "process.stdout.write('prete=' + !!JSON.parse(require('fs').readFileSync('reveal.config.json')).adresse + '\n')" >> "$GITHUB_OUTPUT"
+      - name: APK final
+        if: steps.config.outputs.prete == 'true'
+        run: |
+          npm run android
           cd android && bash gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../Reveal.apk
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: '*.apk', if-no-files-found: error }
-      - name: Publier
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release view apk >/dev/null 2>&1 || gh release create apk --title "Reveal, APK à tester" \
-            --notes ""
-          gh release upload apk Reveal.apk --clobber
-          gh release delete-asset apk Reveal-projection.apk --yes 2>/dev/null || true
-          gh release edit apk --notes "Un seul fichier : Reveal.apk. Captures d'écran interdites. Serveur simulé : n'écrivez rien de réel."
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/apk" -f sha="$GITHUB_SHA" -F force=true || echo "::warning::L'étiquette apk pointe sur un autre commit ; l'APK, lui, est à jour."
+        with: { name: apk, path: "*.apk\nessai.json", if-no-files-found: error }
+    outputs:
+      prete: ${{ steps.config.outputs.prete }}
 
   essayer:
     needs: fabriquer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: apk }
       - name: Activer l'accélération matérielle
@@ -59,4 +76,19 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: python3 tests/essai_android.py Reveal.apk
+          profile: pixel_6
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: bash tests/essai_android.sh
+
+  publier:
+    needs: [tests, fabriquer, essayer]
+    if: needs.fabriquer.outputs.prete == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view finale >/dev/null 2>&1 || gh release create finale --title "Reveal" --notes ""
+          gh release upload finale Reveal.apk --clobber
+          gh release edit finale --notes "Reveal.apk : l'application Android."
