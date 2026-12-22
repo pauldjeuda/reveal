@@ -1,0 +1,7 @@
+node_modules/
+www/
+.angular/
+test-results/
+playwright-report/
+android/app/src/main/assets/public/
+*.apk
