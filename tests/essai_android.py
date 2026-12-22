@@ -69,7 +69,8 @@ def ecrire(texte):
 
 
 def fermer_clavier():
-    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+    etat = adb("shell", "dumpsys", "input_method")
+    if "mInputShown=true" in etat and "mIsInputViewShown=true" in etat:
         adb("shell", "input", "keyevent", "111")
         time.sleep(1)
 
@@ -163,7 +164,9 @@ def confirmer(nom, chiffres, premiere_fois):
 
 secours_admin = sys.argv[2]
 print(adb("install", "-r", sys.argv[1]).strip())
-print("Accueil d'Android, capture noire :", capture_noire())
+adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+time.sleep(3)
+print("Réglages d'Android, capture noire :", capture_noire())
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "cm.reveal.app/.MainActivity")
 attendre("^Commencer$")
