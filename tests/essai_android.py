@@ -48,6 +48,7 @@ LARGEUR, HAUTEUR = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"
 
 def toucher(motif, champ=False, rang=0):
     """Touche un élément, en faisant défiler l'écran s'il est plus bas."""
+    print("  ·", motif or f"champ {rang + 1}", flush=True)
     for _ in range(8):
         attendre(motif, champ)
         trouves = [n for n in noeuds() if (n.get("class") == "android.widget.EditText" or not champ)
@@ -69,10 +70,9 @@ def ecrire(texte):
 
 
 def fermer_clavier():
-    etat = adb("shell", "dumpsys", "input_method")
-    if "mInputShown=true" in etat and "mIsInputViewShown=true" in etat:
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
         adb("shell", "input", "keyevent", "111")
-        time.sleep(1)
+        time.sleep(2)
 
 
 def remplir(rang, texte):
