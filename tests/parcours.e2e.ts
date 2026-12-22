@@ -234,6 +234,7 @@ test('réseau coupé : rien n’est perdu, un seul dossier est créé', async ({
   await bouton(page, 'Urgence').click();
   await titre(page, /Besoin d’aide/);
   await image(page, '12-urgence');
+  expect(await ecran(page).getByRole('link').evaluateAll((l) => l.map((x) => x.getAttribute('href')))).toEqual(['tel:117', 'tel:113', 'tel:119', 'tel:118']);
   await bouton(page, 'Retour').click();
   await context.setOffline(false);
   await bouton(page, 'Réessayer').click();

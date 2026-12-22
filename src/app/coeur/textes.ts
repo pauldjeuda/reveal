@@ -23,11 +23,7 @@ export const signaleDanger = (texte: string): boolean => texte.includes(DANGER) 
 export const basculer = (texte: string, phrase: string): string =>
   texte.includes(phrase) ? texte.replace(phrase, '').replace(/ {2,}/g, ' ').trim() : `${texte.trimEnd()} ${phrase} `.trimStart();
 
-/**
- * Numéros du Cameroun, relevés le 22 décembre 2026 sur des pages officielles étrangères et dans Cameroon Tribune.
- * Tant que l'équipe ne les a pas confirmés, le bouton « Appeler » reste désactivé.
- */
-export const NUMEROS_CONFIRMES = false;
+/** Cameroun. Numéros validés par l'équipe le 22 décembre 2026, sources dans README.md. */
 export const URGENCES = [
   { nom: 'Police', numero: '117' },
   { nom: 'Gendarmerie', numero: '113' },

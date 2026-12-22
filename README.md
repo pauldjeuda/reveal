@@ -37,7 +37,7 @@ npm run build && npm run test:e2e   # parcours complets, Chrome requis
 npm run android && cd android && ./gradlew assembleRelease
 ```
 
-Chaque envoi sur `main` lance les tests, fabrique les deux APK, essaie le premier sur un téléphone Android virtuel, puis les publie (`.github/workflows/apk.yml`).
+Chaque envoi sur `main` lance les tests, fabrique les deux APK, les publie, puis essaie le premier sur un téléphone Android virtuel (`.github/workflows/apk.yml`).
 
 ## Organisation
 
@@ -62,7 +62,7 @@ Angular et Ionic en composants autonomes. Six composants Ionic : application, na
 - Écrire le vrai serveur et l'outil de l'administrateur sur ordinateur, puis remplacer `ServeurSimule` dans `src/main.ts` et supprimer `demo.ts`. Le serveur doit ajouter ce que la simulation ne fait pas : authentifier chaque requête, chiffrer le casier avec une clé gardée hors de la base, limiter les essais par adresse.
 - Tirer une nouvelle clé de signature de l'annuaire. Celle de la démonstration est dans l'application, donc publique.
 - Remplacer `android/app/demo.keystore` par une clé secrète.
-- Confirmer les numéros d'urgence, puis passer `NUMEROS_CONFIRMES` à `true` dans `textes.ts`. Sources relevées le 22 décembre 2026 : [Affaires étrangères du Canada](https://voyage.gc.ca/fr/assistance/ambassades-consulats/cameroun) (117, 118, 119) et [de Belgique](https://diplomatie.belgium.be/fr/pays/cameroun/voyager-au-cameroun-conseils-aux-voyageurs/informations-pratiques-pour-le-cameroun) (113).
+- Refaire vérifier les numéros d'urgence par une autorité camerounaise. Sources relevées le 22 décembre 2026 : [Affaires étrangères du Canada](https://voyage.gc.ca/fr/assistance/ambassades-consulats/cameroun) (117, 118, 119) et [de Belgique](https://diplomatie.belgium.be/fr/pays/cameroun/voyager-au-cameroun-conseils-aux-voyageurs/informations-pratiques-pour-le-cameroun) (113).
 
 ## Limites connues
 
