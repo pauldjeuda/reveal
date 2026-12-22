@@ -5,7 +5,15 @@ const PHRASE = 'le fleuve coule vers la mer';
 const ecran = (p: Page) => p.locator('ion-router-outlet > .ion-page:not(.ion-page-hidden):not(.ion-page-invisible)').last();
 const bouton = (p: Page, nom: string | RegExp) => ecran(p).getByRole('button', { name: nom });
 const titre = (p: Page, nom: string | RegExp) => expect(ecran(p).getByRole('heading', { level: 1, name: nom })).toBeVisible();
-const image = (p: Page, nom: string) => process.env['CAPTURES'] ? p.waitForTimeout(450).then(() => p.screenshot({ path: `${process.env['CAPTURES']}/${nom}.png` })) : null;
+/** Aucun écran ne doit déborder sur le côté. */
+const image = async (p: Page, nom: string) => {
+  await p.waitForTimeout(450);
+  expect(await ecran(p).locator('ion-content').evaluate(async (c: HTMLIonContentElement) => {
+    const zone = await c.getScrollElement();
+    return zone.scrollWidth - zone.clientWidth;
+  }), nom).toBeLessThanOrEqual(0);
+  if (process.env['CAPTURES']) await p.screenshot({ path: `${process.env['CAPTURES']}/${nom}.png` });
+};
 const erreurs: string[] = [];
 
 test.beforeEach(async ({ page }) => {

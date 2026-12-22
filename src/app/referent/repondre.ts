@@ -22,7 +22,7 @@ import { Phrases } from '../commun/phrases';
   `,
   styles: `
     .colonne { flex-wrap: wrap; overflow: visible }
-    .colonne ::ng-deep .phrase { min-height: 40px; padding: 8px 14px; font-size: .9375rem; line-height: 1.3; white-space: normal; text-align: left }
+    .colonne ::ng-deep .phrase { min-height: 40px; padding: 8px 14px; font-size: .9375rem; line-height: 1.3; white-space: normal; text-align: left; max-width: 100% }
   `,
 })
 export default class Repondre {
