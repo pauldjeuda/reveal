@@ -37,7 +37,7 @@ npm run build && npm run test:e2e   # parcours complets, Chrome requis
 npm run android && cd android && ./gradlew assembleRelease
 ```
 
-Chaque envoi sur `main` lance les tests, fabrique les deux APK, les publie, puis essaie le premier sur un téléphone Android virtuel (`.github/workflows/apk.yml`).
+Chaque envoi sur `main` ou `reveal-app` lance les tests, fabrique les deux APK, les publie, puis essaie le premier sur un téléphone Android virtuel (`.github/workflows/apk.yml`).
 
 ## Organisation
 

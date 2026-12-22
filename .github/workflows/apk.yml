@@ -1,9 +1,9 @@
 name: APK
 
-# À chaque envoi sur main : tests, fabrication des APK, publication dans « Releases », puis essai sur un téléphone Android virtuel.
+# À chaque envoi sur main ou reveal-app : tests, fabrication des APK, publication dans « Releases », puis essai sur un téléphone Android virtuel.
 on:
   push:
-    branches: [main]
+    branches: [main, reveal-app]
   workflow_dispatch:
 
 permissions:
@@ -40,7 +40,7 @@ jobs:
           gh release view apk >/dev/null 2>&1 || gh release create apk --title "Reveal, APK à tester" \
             --notes "Reveal.apk : l'application, captures d'écran bloquées. Reveal-projection.apk : la même, captures permises, pour projeter l'écran devant le jury. Serveur simulé : n'écrivez rien de réel."
           gh release upload apk Reveal.apk Reveal-projection.apk --clobber
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/apk" -f sha="$GITHUB_SHA" -F force=true
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/apk" -f sha="$GITHUB_SHA" -F force=true || echo "::warning::L'étiquette apk pointe sur un autre commit ; les APK, eux, sont à jour."
 
   essayer:
     needs: fabriquer
