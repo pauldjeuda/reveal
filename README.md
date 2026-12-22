@@ -8,10 +8,7 @@ Application Android pour signaler un harcèlement à un référent de son établ
 
 Page **Releases** du dépôt, version « Reveal, APK à tester » :
 
-| Fichier | Usage |
-|---|---|
-| `Reveal.apk` | L'application. Les captures d'écran y sont bloquées. |
-| `Reveal-projection.apk` | La même, captures permises, pour projeter l'écran devant le jury. |
+Un seul fichier : `Reveal.apk`. L'application s'affiche normalement, mais les captures et les enregistrements d'écran sont interdits.
 
 Android demande d'autoriser l'installation depuis le navigateur : c'est normal hors du Play Store.
 
@@ -37,7 +34,7 @@ npm run build && npm run test:e2e   # parcours complets, Chrome requis
 npm run android && cd android && ./gradlew assembleRelease
 ```
 
-Chaque envoi sur `main` ou `reveal-app` lance les tests, fabrique les deux APK, les publie, puis essaie le premier sur un téléphone Android virtuel (`.github/workflows/apk.yml`).
+Chaque envoi sur `main` ou `reveal-app` lance les tests, fabrique l'APK, le publie, puis l'essaie sur un téléphone Android virtuel (`.github/workflows/apk.yml`).
 
 ## Organisation
 

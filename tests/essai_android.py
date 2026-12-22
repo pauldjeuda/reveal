@@ -54,9 +54,26 @@ def fermer_clavier():
         time.sleep(1)
 
 
+def capture_noire():
+    """Vrai si la capture d'écran est refusée ou si le milieu de l'image est entièrement noir."""
+    brut = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout
+    if len(brut) < 1000:
+        return True
+    largeur, hauteur = int.from_bytes(brut[:4], "little"), int.from_bytes(brut[4:8], "little")
+    image = brut[-largeur * hauteur * 4:]
+    milieu = image[largeur * 4 * (hauteur // 5):largeur * 4 * (hauteur * 4 // 5)]
+    return not any(any(milieu[c::4]) for c in range(3))
+
+
 print(adb("install", "-r", sys.argv[1]).strip())
+print("Accueil d'Android, capture noire :", capture_noire())
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "cm.reveal.app/.MainActivity")
+attendre("^Commencer$")
+noire = capture_noire()
+print("Reveal affiché, capture noire :", noire)
+if not noire:
+    sys.exit("ÉCHEC : l'écran de Reveal peut être capturé")
 toucher("^Commencer$")
 toucher("^Faire un signalement$")
 toucher("", champ=True)

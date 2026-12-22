@@ -1,6 +1,6 @@
 name: APK
 
-# À chaque envoi sur main ou reveal-app : tests, fabrication des APK, publication dans « Releases », puis essai sur un téléphone Android virtuel.
+# À chaque envoi sur main ou reveal-app : tests, fabrication de l'APK, publication dans « Releases », puis essai sur un téléphone Android virtuel.
 on:
   push:
     branches: [main, reveal-app]
@@ -27,20 +27,21 @@ jobs:
       - run: npm run android
       - run: npm run test:e2e
         env: { CHROME: /usr/bin/google-chrome }
-      - name: Fabriquer les APK
+      - name: Fabriquer l'APK
         run: |
-          cd android && bash gradlew assembleRelease assembleDebug
+          cd android && bash gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../Reveal.apk
-          cp app/build/outputs/apk/debug/app-debug.apk ../Reveal-projection.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: '*.apk', if-no-files-found: error }
       - name: Publier
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release view apk >/dev/null 2>&1 || gh release create apk --title "Reveal, APK à tester" \
-            --notes "Reveal.apk : l'application, captures d'écran bloquées. Reveal-projection.apk : la même, captures permises, pour projeter l'écran devant le jury. Serveur simulé : n'écrivez rien de réel."
-          gh release upload apk Reveal.apk Reveal-projection.apk --clobber
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/apk" -f sha="$GITHUB_SHA" -F force=true || echo "::warning::L'étiquette apk pointe sur un autre commit ; les APK, eux, sont à jour."
+            --notes ""
+          gh release upload apk Reveal.apk --clobber
+          gh release delete-asset apk Reveal-projection.apk --yes 2>/dev/null || true
+          gh release edit apk --notes "Un seul fichier : Reveal.apk. Captures d'écran interdites. Serveur simulé : n'écrivez rien de réel."
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/apk" -f sha="$GITHUB_SHA" -F force=true || echo "::warning::L'étiquette apk pointe sur un autre commit ; l'APK, lui, est à jour."
 
   essayer:
     needs: fabriquer
