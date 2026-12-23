@@ -360,7 +360,7 @@ def tournage():
 
     # Les trois téléphones, tels qu'on les voit sur l'ordinateur.
     for p in tous: p.pause(False)
-    ordinateur.photo_emulateurs(R, [lambda p=p: p.shell("input swipe 360 900 360 820 200") for p in tous])
+    ordinateur.photo_emulateurs(R, [lambda p=p: p.shell("input swipe 360 900 360 820 200; sleep .3; input swipe 360 700 360 1000 200") for p in tous])
 
     # ---------- 9. Quelqu'un modifie la base ----------
     sur(edwige)
