@@ -55,7 +55,11 @@ class Tel:
                   "settings put global heads_up_notifications_enabled 0", "settings put global sysui_demo_allowed 1", "settings put system screen_off_timeout 1800000", "cmd uimode night no", "svc wifi enable"]:
             self.shell(c)
         self.adb("reverse", "tcp:3000", "tcp:3000")
-        print(self.nom, self.adb("install", "-r", "-g", "essai.apk", t=180).strip()[-60:], "| locale", self.shell("getprop persist.sys.locale").strip(), "| Android", self.shell("getprop ro.build.version.release").strip(), flush=True)
+        for _ in range(6):
+            r = sh("adb", "-s", self.serie, "install", "-r", "-g", "essai.apk", t=240)
+            if "Success" in r.stdout: break
+            print(self.nom, "installation :", (r.stdout + r.stderr)[-500:], flush=True); time.sleep(10)
+        print(self.nom, "| locale", self.shell("getprop persist.sys.locale").strip(), "| Android", self.shell("getprop ro.build.version.release").strip(), flush=True)
         self.barre()
         self.lancer()
 
