@@ -26,7 +26,8 @@ def noeuds():
     def parcourir(n, zone):
         if n.tag == "node":
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-            zone = (max(zone[0], x1), max(zone[1], y1), min(zone[2], x2), min(zone[3], y2))
+            if x2 > x1 and y2 > y1:  # l'ancien moteur donne parfois une taille nulle à un conteneur
+                zone = (max(zone[0], x1), max(zone[1], y1), min(zone[2], x2), min(zone[3], y2))
             n.set("vu", " ".join(map(str, zone)))
             liste.append(n)
         for enfant in n:
@@ -276,7 +277,7 @@ toucher("^Terminer$")
 # ---------- Edwige lit et répond ----------
 toucher("^À propos$")
 toucher("^Espace professionnel")
-ouvrir_espace("Edwige")
+ouvrir_espace("Edwige, Campus d’Eyang")
 toucher("^Dossier ")
 attendre("Je suis témoin. Menaces.")
 toucher("^Son, ")

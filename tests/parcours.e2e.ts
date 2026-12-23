@@ -377,7 +377,7 @@ test('téléphone perdu : le code de secours rouvre les dossiers, le code d’ac
   await bouton(neuf, /Nouveau/).click();
   await expect(ecran(neuf).getByText('Un message pour Edwige.')).toBeVisible();
   await bouton(neuf, 'Verrouiller').click();
-  await expect(ecran(neuf).getByText('Edwige')).toBeVisible();
+  await expect(ecran(neuf).getByText('Edwige, Campus d’Eyang')).toBeVisible();
   await ouvrir(neuf, 'une mauvaise phrase tout à fait fausse');
   await expect(ecran(neuf).getByText('Phrase incorrecte.')).toBeVisible();
   await ouvrir(neuf, `  ${PHRASE} `);

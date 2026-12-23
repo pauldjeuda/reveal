@@ -46,7 +46,10 @@ export default class ConfirmationAttendue {
     });
   }
 
-  ionViewWillEnter(): void { this.minuterie = setInterval(() => this.verifier(), 4000); }
+  ionViewWillEnter(): void {
+    this.verifier();
+    this.minuterie = setInterval(() => this.verifier(), 4000);
+  }
   ionViewWillLeave(): void { clearInterval(this.minuterie); }
 
   private async verifier(): Promise<void> {

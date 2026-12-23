@@ -67,15 +67,16 @@ export class Session {
     this.enregistrer(this.coffres().map(({ aNoter, ...c }) => (c.id === id || !aNoter ? c : { ...c, aNoter })));
   }
 
-  /** Vrai quand la liste signée contient la clé de ce référent. Une autre clé à sa place est une alerte. */
+  /** Vrai quand la liste signée contient la clé de ce référent. Une autre clé à sa place est une alerte. Reprend aussi son nom. */
   async confirme(): Promise<boolean> {
     const { id, cles } = this.ouverte()!;
     const liste = await this.annuaire.charger().catch((e) => { if (e instanceof Echec && e.code === 'AUCUN_ANNUAIRE') return null; throw e; });
     for (const e of liste?.etablissements ?? []) for (const c of e.campus) for (const r of c.referents) {
-      if (r.id !== id || !r.cle) continue;
-      if (r.cle !== enBase64(cles.boite.publicKey)) throw new Echec('CLE_DIFFERENTE');
-      this.enregistrer(this.coffres().map((x) => (x.id === id ? { ...x, nom: r.nom } : x)));
-      return true;
+      if (r.id !== id) continue;
+      const nom = `${r.nom}, ${c.nom}`;
+      if (this.coffres().some((x) => x.id === id && x.nom !== nom)) this.enregistrer(this.coffres().map((x) => (x.id === id ? { ...x, nom } : x)));
+      if (r.cle && r.cle !== enBase64(cles.boite.publicKey)) throw new Echec('CLE_DIFFERENTE');
+      return !!r.cle;
     }
     return false;
   }
