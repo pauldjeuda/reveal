@@ -52,7 +52,7 @@ class Tel:
             time.sleep(2)
         print(self.nom, "accueil affiché", vu, flush=True)
         for c in ["settings put secure show_ime_with_hard_keyboard 1", "settings put secure autofill_service null", "settings put secure stylus_handwriting_enabled 0", "settings put secure spell_checker_enabled 0",
-                  "settings put global heads_up_notifications_enabled 0", "settings put global sysui_demo_allowed 1", "settings put system screen_off_timeout 1800000", "cmd uimode night no", "svc wifi enable"]:
+                  "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "settings put global sysui_demo_allowed 1", "settings put system screen_off_timeout 1800000", "cmd uimode night no", "pm disable-user --user 0 com.google.android.googlequicksearchbox", "pm disable-user --user 0 com.google.android.youtube", "pm disable-user --user 0 com.google.android.apps.messaging", "svc wifi enable"]:
             self.shell(c)
         self.adb("reverse", "tcp:3000", "tcp:3000")
         for _ in range(6):
@@ -72,6 +72,12 @@ class Tel:
         self.shell("am start -W -n cm.reveal.app/.MainActivity")
 
     # ---------- Outils ----------
+    def pause(self, oui):
+        """Un téléphone hors champ est mis en pause : l'ordinateur garde toute sa puissance pour celui qui est filmé."""
+        r = self.adb("emu", "avd", "pause" if oui else "resume").strip()
+        if "KO" in r: print(self.nom, "pause" if oui else "reprise", r)
+        time.sleep(.5 if oui else 2)
+
     def adb(self, *a, t=60):
         try:
             return sh("adb", "-s", self.serie, *a, t=t).stdout
@@ -230,15 +236,21 @@ def tournage():
     subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1920x1080x24"]); time.sleep(1)
     subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
     admin, edwige, etudiant = Tel("Administrateur", 5554), Tel("Edwige", 5556), Tel("Declarant", 5558)
-    for p in (admin, edwige, etudiant):
-        p.creer(); time.sleep(4)
+    tous = (admin, edwige, etudiant)
+
+    def sur(*choisis):
+        for p in tous:
+            if p not in choisis: p.pause(True)
+        for p in choisis: p.pause(False)
     print(sh(f"{SDK}/emulator/emulator", "-version").stdout.splitlines()[:1])
-    for p in (admin, edwige, etudiant):
-        p.pret()
-        p.toucher("^Commencer$")
+    for p in tous:
+        p.creer(); p.pret(); time.sleep(8)
+        p.toucher("^Commencer$"); time.sleep(1)
+        p.pause(True)
     ordinateur.photo_emulateurs(R)
 
     # ---------- 1. L'administrateur ouvre son espace et invite Edwige ----------
+    sur(admin)
     admin.filmer("a1")
     admin.espace_pro()
     admin.toucher("^Utiliser mon code de secours")
@@ -250,6 +262,7 @@ def tournage():
     admin.couper()
 
     # ---------- 2. Edwige active son espace ----------
+    sur(edwige)
     edwige.filmer("b1")
     edwige.espace_pro()
     edwige.activer(code_edwige)
@@ -258,6 +271,7 @@ def tournage():
     image = edwige.photo("qr")
 
     # ---------- 3. L'administrateur scanne le téléphone d'Edwige ----------
+    sur(admin, edwige)
     print("affiche", admin.adb("emu", "virtualscene-image", "wall", str(image)).strip())
     rouvrir_admin(admin)
     edwige.shell("input tap 360 1450")
@@ -275,8 +289,10 @@ def tournage():
     # ---------- 4. Vitale suit les mêmes étapes, sur le troisième téléphone, avant le signalement ----------
     admin.toucher("^Terminer$"); rouvrir_admin(admin)
     code_vitale = admin.creer_code(0)
+    sur(etudiant)
     etudiant.espace_pro(); etudiant.activer(code_vitale, vite=True)
     c = etudiant.chiffres()
+    sur(admin)
     rouvrir_admin(admin)
     admin.toucher("^Confirmer Vitale$")
     confirmer_chiffres(admin, "Vitale", c)
@@ -284,6 +300,7 @@ def tournage():
     admin.toucher("^Terminer$", pause=2)
     admin.attendre("^Ce campus est ouvert"); admin.note("ouvert"); time.sleep(3)
     admin.couper()
+    sur(etudiant)
     etudiant.shell("pm clear cm.reveal.app"); etudiant.shell("pm grant cm.reveal.app android.permission.RECORD_AUDIO"); etudiant.barre(); etudiant.lancer()
 
     # ---------- 5. Le déclarant ----------
@@ -310,9 +327,11 @@ def tournage():
     etudiant.couper()
 
     # ---------- 6. La base de données ----------
+    sur()
     ordinateur.recherche(R); ordinateur.table(R)
 
     # ---------- 7. Edwige lit et répond ----------
+    sur(edwige)
     edwige.trouver("^Ouvrir$|^Dossier ")
     edwige.filmer("b3")
     if edwige.voit("^Ouvrir$"):
@@ -328,6 +347,7 @@ def tournage():
     edwige.couper()
 
     # ---------- 8. Le déclarant revient avec son code ----------
+    sur(etudiant)
     etudiant.filmer("c3")
     etudiant.toucher("^Terminer$"); etudiant.toucher("^Reprendre avec mon code$")
     etudiant.remplir(0, code)
@@ -336,7 +356,9 @@ def tournage():
     etudiant.couper()
 
     # ---------- 9. Quelqu'un modifie la base ----------
-    edwige.toucher("^Retour$"); time.sleep(1)
+    sur(edwige)
+    if edwige.voit("^Retour$"):
+        edwige.toucher("^Retour$"); time.sleep(1)
     ordinateur.modifier(R)
     if edwige.voit("^Ouvrir$"):
         edwige.ouvrir_espace()
