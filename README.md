@@ -51,7 +51,7 @@ Téléphone                                          Ordinateur du serveur
 | Autre référent, administrateur | Non | Non |
 | Voleur du code à 6 caractères | Non | Oui |
 | Voleur de la base seule | Non | Non |
-| Personne qui contrôle entièrement le serveur | Non | Oui, après quelques semaines de calcul |
+| Personne qui contrôle entièrement le serveur | Non | Oui, après environ une semaine de calcul (une carte graphique haut de gamme) |
 
 Le serveur voit : le référent choisi, les dates, les tailles, l'état des dossiers, et l'adresse réseau le temps de la connexion (jamais enregistrée).
 
