@@ -164,6 +164,7 @@ def confirmer(nom, chiffres, premiere_fois):
 
 
 secours_admin = sys.argv[2]
+print("Android", adb("shell", "getprop", "ro.build.version.release").strip(), "|", re.search(r"Current WebView package.*", adb("shell", "dumpsys", "webviewupdate")).group(0))
 print(adb("install", "-r", sys.argv[1]).strip())
 adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
 time.sleep(3)
@@ -178,6 +179,9 @@ if not noire:
 
 # ---------- Administrateur ----------
 toucher("^Commencer$")
+n, _ = attendre("^Urgence$")
+if cadre(n)[1] < HAUTEUR * 0.045:
+    sys.exit(f"ÉCHEC : le bouton Urgence est sous l'heure, à {cadre(n)[1]} pixels du haut")
 toucher("^À propos$")
 toucher("^Espace professionnel")
 toucher("^Utiliser mon code de secours")

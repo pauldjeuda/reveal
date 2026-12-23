@@ -437,6 +437,17 @@ test('quitter prévient, puis efface le texte', async ({ page }) => {
   await expect(bouton(page, 'Continuer')).toBeDisabled();
 });
 
+test('écran bord à bord : rien sous l’heure ni sous la barre de gestes', async ({ page }) => {
+  surveiller(page);
+  await page.goto('/');
+  await page.addStyleTag({ content: 'html { --safe-area-inset-top: 50px; --safe-area-inset-bottom: 34px }' });
+  await accueil(page);
+  const urgence = (await bouton(page, 'Urgence').boundingBox())!;
+  const bas = (await bouton(page, 'À propos').boundingBox())!;
+  expect(urgence.y).toBeGreaterThanOrEqual(50);
+  expect(bas.y + bas.height).toBeLessThanOrEqual(844 - 34);
+});
+
 test('code faux : message clair, rien n’est révélé', async ({ page }) => {
   surveiller(page);
   await page.goto('/');

@@ -11,6 +11,5 @@ python3 tests/essai_android.py essai.apk "$secours" || {
   cat serveur.log
   echo "--- journal du téléphone"
   adb logcat -d -b crash -v brief | tail -40
-  adb logcat -d -v brief | grep -iE "reveal|FATAL|lowmemorykiller|WebView|RenderProcess|chromium" | tail -60
   exit 1
 }
