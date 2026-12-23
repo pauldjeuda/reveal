@@ -34,7 +34,7 @@ jobs:
           S=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $S/sdkmanager --licenses >/dev/null || true
           $S/sdkmanager "emulator" "platform-tools" "system-images;android-36;google_apis;x86_64" >/dev/null
-          cat $ANDROID_HOME/emulator/resources/Toren1BD.posters
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Tournage
         run: python3 -u video/tournage.py
       - name: Déposer les images brutes
