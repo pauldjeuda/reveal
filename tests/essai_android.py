@@ -123,15 +123,17 @@ def capture_noire():
 
 
 def autoriser():
-    """Accepte la demande d'Android pour la caméra ou le micro, si elle apparaît."""
-    for _ in range(6):
-        for n in noeuds():
-            if re.search("^(While using the app|Lorsque vous utilisez)", n.get("text") or ""):
-                x1, y1, x2, y2 = cadre(n)
-                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                time.sleep(1.5)
-                return True
-        time.sleep(1)
+    """Accepte la demande d'Android pour la caméra ou le micro, et vérifie que la fenêtre a disparu."""
+    acceptee = False
+    for _ in range(12):
+        demandes = [n for n in noeuds() if re.search("^While using the app", n.get("text") or "")]
+        if demandes:
+            x1, y1, x2, y2 = cadre(demandes[0])
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            acceptee = True
+        elif acceptee:
+            return True
+        time.sleep(1.5)
     return False
 
 
