@@ -22,6 +22,14 @@ def noeuds():
         return []
 
 
+def abandonner(vus, motif):
+    print("Écran affiché :", [(t, n.get("bounds")) for n in vus if (t := n.get("text") or n.get("content-desc"))])
+    print("Écran affiché, structure :", [(n.get("class").split(".")[-1], n.get("resource-id"), n.get("bounds")) for n in vus][:60])
+    fenetres = adb("shell", "dumpsys", "window")
+    print("Écran affiché, clavier :", re.findall(r"type=ime[^\n]{0,160}", fenetres)[:2])
+    sys.exit(f"ÉCHEC : « {motif} » introuvable")
+
+
 def attendre(motif, champ=False, delai=60):
     """Attend un élément dont le texte ou la description correspond au motif."""
     fin = time.time() + delai
@@ -35,8 +43,7 @@ def attendre(motif, champ=False, delai=60):
             if re.search(motif, texte) or (champ and motif == ""):
                 return n, texte
         time.sleep(1)
-    print("Écran affiché :", [t for n in vus if (t := n.get("text") or n.get("content-desc"))])
-    sys.exit(f"ÉCHEC : « {motif} » introuvable")
+    abandonner(vus, motif)
 
 
 def cadre(n):
@@ -68,8 +75,7 @@ def toucher(motif, champ=False, rang=0):
             return
         adb("shell", "input", "swipe", str(LARGEUR // 2), str(int(HAUTEUR * .7)), str(LARGEUR // 2), str(int(HAUTEUR * .4)), "400")
         time.sleep(1)
-    print("Écran affiché :", [t for n in vus if (t := n.get("text") or n.get("content-desc"))])
-    sys.exit(f"ÉCHEC : « {motif} » introuvable")
+    abandonner(vus, motif)
 
 
 def ecrire(texte):
@@ -78,8 +84,16 @@ def ecrire(texte):
 
 
 def remplir(rang, texte):
-    toucher("", champ=True, rang=rang)
-    ecrire(texte)
+    """Écrit dans un champ et vérifie que le téléphone a bien reçu le texte."""
+    for _ in range(3):
+        toucher("", champ=True, rang=rang)
+        ecrire(texte)
+        champs = [n for n in noeuds() if n.get("class") == "android.widget.EditText"]
+        if len(champs) <= rang or len((champs[rang].get("text") or "").replace(" ", "")) >= len(texte.replace(" ", "")):
+            return
+        adb("shell", "input", "keycombination", "113", "29")
+        adb("shell", "input", "keyevent", "67")
+    sys.exit(f"ÉCHEC : le champ {rang + 1} ne reçoit pas le texte")
 
 
 def capture_noire():
