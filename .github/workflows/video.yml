@@ -1,0 +1,46 @@
+name: Tournage
+# Filme la démonstration avec Android Emulator (Android Studio). Ne publie pas l'application.
+on:
+  push:
+    branches: [video]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: tournage
+  cancel-in-progress: true
+jobs:
+  filmer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Accélération matérielle
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Outils
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q xvfb openbox xterm xdotool sqlite3 x11-utils x11-xserver-utils ffmpeg imagemagick fonts-dejavu libpulse0 libxcb-cursor0 libxkbfile1 libxkbcommon-x11-0 libnss3 libfuse2t64 >/dev/null
+          gh run download 51230372928 -n apk
+          curl -sL -o dbs.AppImage https://github.com/sqlitebrowser/sqlitebrowser/releases/download/v3.13.1/DB.Browser.for.SQLite-v3.13.1-x86.64-v2.AppImage
+          chmod +x dbs.AppImage && ./dbs.AppImage --appimage-extract >/dev/null
+          S=$ANDROID_HOME/cmdline-tools/latest/bin
+          yes | $S/sdkmanager --licenses >/dev/null || true
+          $S/sdkmanager "emulator" "platform-tools" "system-images;android-36;google_apis;x86_64" >/dev/null
+          cat $ANDROID_HOME/emulator/resources/Toren1BD.posters
+      - name: Tournage
+        run: python3 -u video/tournage.py
+      - name: Déposer les images brutes
+        if: always()
+        run: |
+          ls -la rushes || true
+          tar cf rushes.tar rushes && ls -la rushes.tar
+          gh release view video-brute >/dev/null 2>&1 || gh release create video-brute --prerelease --title "Images brutes du tournage (provisoire)" --notes "Fichier de travail, à supprimer." --target video
+          gh release upload video-brute rushes.tar --clobber
