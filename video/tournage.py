@@ -29,7 +29,7 @@ class Tel:
 
     # ---------- Mise en route ----------
     def creer(self):
-        r = sh(f"{SDK}/cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", self.nom, "-k", "system-images;android-36;google_apis;x86_64", "-d", "pixel_6", "--force", t=120, input="no\n")
+        r = sh(f"{SDK}/cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", self.nom, "-k", "system-images;android-36;google_apis;x86_64", "-d", "medium_phone", "--force", t=120, input="no\n")
         f = AVD / f"{self.nom}.avd/config.ini"
         if not f.exists(): raise RuntimeError(r.stdout[-800:] + r.stderr[-1500:])
         c = dict(l.split("=", 1) for l in f.read_text().splitlines() if "=" in l)
@@ -43,6 +43,14 @@ class Tel:
         fin = time.time() + 420
         while time.time() < fin and self.shell("getprop sys.boot_completed").strip() != "1":
             time.sleep(3)
+        # Le passage en français redémarre l'interface d'Android : on attend l'écran d'accueil.
+        while time.time() < fin and "Restarting framework" not in (R / f"{self.nom}.log").read_text():
+            time.sleep(2)
+        time.sleep(15); vu = 0
+        while time.time() < fin and vu < 3:
+            vu = vu + 1 if re.search(r"ResumedActivity.*[Ll]auncher", self.shell("dumpsys activity activities")) else 0
+            time.sleep(2)
+        print(self.nom, "accueil affiché", vu, flush=True)
         for c in ["settings put secure show_ime_with_hard_keyboard 1", "settings put secure autofill_service null", "settings put secure stylus_handwriting_enabled 0", "settings put secure spell_checker_enabled 0",
                   "settings put global heads_up_notifications_enabled 0", "settings put global sysui_demo_allowed 1", "settings put system screen_off_timeout 1800000", "cmd uimode night no", "svc wifi enable"]:
             self.shell(c)
