@@ -196,6 +196,24 @@ toucher("^Commencer$")
 n, _ = attendre("^Urgence$")
 if cadre(n)[1] < HAUTEUR * 0.045:
     sys.exit(f"ÉCHEC : le bouton Urgence est sous l'heure, à {cadre(n)[1]} pixels du haut")
+
+# Clavier ouvert : le bouton du bas doit rester visible au-dessus.
+toucher("^Reprendre avec mon code$")
+toucher("", champ=True)
+time.sleep(4)
+etat = adb("shell", "dumpsys", "window")
+hauts = [int(y) for y in re.findall(r"type=ime[^\n]*?[fF]rame=\[\d+,(\d+)\]\[\d+,\d+\][^\n]*?visible=true", etat)]
+n, _ = attendre("^Ouvrir mon dossier$")
+print("Clavier ouvert, haut du clavier :", hauts[:1], "| bouton du bas :", n.get("bounds"))
+if not hauts:
+    sys.exit("ÉCHEC : le clavier ne s'est pas ouvert, contrôle impossible")
+if cadre(n)[3] > min(hauts):
+    sys.exit("ÉCHEC : le clavier cache le bouton du bas")
+# La suite se fait sans clavier : les touches sont envoyées directement au téléphone.
+for ime in adb("shell", "ime", "list", "-s").split():
+    adb("shell", "ime", "disable", ime)
+time.sleep(2)
+toucher("^Retour$")
 toucher("^À propos$")
 toucher("^Espace professionnel")
 toucher("^Utiliser mon code de secours")
