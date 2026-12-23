@@ -222,12 +222,12 @@ test('les trois rôles, trois téléphones : confirmation, signalement avec fich
   await bouton(admin, 'Confirmer Edwige').click({ timeout: 12_000 });
   await titre(admin, 'Confirmer Edwige');
   filmerTexte('https://exemple.cm');
-  await bouton(admin, 'Le scan ne marche pas ?').click();
+  await bouton(admin, 'Saisir des chiffres à la place').click();
   await bouton(admin, 'Revenir au scan').click();
   await expect(ecran(admin).getByText('Ce n’est pas un code Reveal.')).toBeVisible({ timeout: 10_000 });
   const idEdwige = admin.url().split('/').pop()!;
   filmerTexte(`REVEAL1|${idEdwige}|${'A'.repeat(43)}`);
-  await bouton(admin, 'Le scan ne marche pas ?').click();
+  await bouton(admin, 'Saisir des chiffres à la place').click();
   await bouton(admin, 'Revenir au scan').click();
   await expect(ecran(admin).getByText('Ne confirmez pas.')).toBeVisible({ timeout: 10_000 });
   await image(admin, '44-alerte');
@@ -256,7 +256,7 @@ test('les trois rôles, trois téléphones : confirmation, signalement avec fich
   await bouton(admin, 'Confirmer Vitale').click({ timeout: 12_000 });
   filmer(() => 90);
   await image(admin, '43-scan');
-  await bouton(admin, 'Le scan ne marche pas ?').click();
+  await bouton(admin, 'Saisir des chiffres à la place').click();
   const faux = chiffres.replace(/^(\d{5} \d{5} )(\d)/, (_, a, c) => a + ((Number(c) + 1) % 10));
   await ecran(admin).getByLabel('Les 30 chiffres').fill(faux);
   await expect(ecran(admin).getByText('Le groupe n° 3 est différent.')).toBeVisible();

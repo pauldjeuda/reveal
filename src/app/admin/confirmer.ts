@@ -30,20 +30,16 @@ import { Scanner } from '../commun/scanner';
         <p class="doux">Visez le code affiché sur son téléphone.</p>
         <rv-scanner (lu)="lire($event)" />
         @if (erreur()) { <p class="note alerte" role="alert">{{ erreur() }}</p> }
-        <button class="lien" (click)="chiffres.set(true)">Le scan ne marche pas ?</button>
       }
       @if (chiffres() && erreur()) { <p class="note alerte" role="alert">{{ erreur() }}</p> }
-      <ng-container pied>
-        @if (fait()) { <ion-button expand="block" (click)="nav.pop()">Terminer</ion-button> }
-        @else if (chiffres()) { <ion-button expand="block" [disabled]="saisie() !== attendus() || attente()" (click)="confirmer(cle()!)">{{ attente() ? 'Confirmation…' : 'Confirmer' }}</ion-button> }
-      </ng-container>
+      <ion-button pied expand="block" [class.second]="etape() === 'scan'" [disabled]="etape() === 'chiffres' && (saisie() !== attendus() || attente())" (click)="suivant()">{{ libelle() }}</ion-button>
     </rv-ecran>
   `,
   styles: 'textarea.champ { flex: none }',
 })
 export default class ConfirmerReferent {
   readonly id = input.required<string>();
-  protected readonly nav = inject(NavController);
+  private readonly nav = inject(NavController);
   private readonly admin = inject(Administration);
   private readonly crypto = inject(Crypto);
 
@@ -65,10 +61,18 @@ export default class ConfirmerReferent {
   protected readonly alerte = signal(false);
   protected readonly attente = signal(false);
   protected readonly fait = signal(false);
+  protected readonly etape = computed(() => (this.fait() || this.alerte() ? 'fin' : this.chiffres() ? 'chiffres' : 'scan'));
+  protected readonly libelle = computed(() => ({ fin: this.fait() ? 'Terminer' : 'Revenir', chiffres: this.attente() ? 'Confirmation…' : 'Confirmer', scan: 'Saisir des chiffres à la place' })[this.etape()]);
 
   ngOnInit(): void {
     const cle = this.cle();
     if (cle) this.crypto.appel('empreinte', deBase64(cle)).then((c) => this.attendus.set(c.replaceAll(' ', '')));
+  }
+
+  protected suivant(): void {
+    if (this.etape() === 'fin') this.nav.pop();
+    else if (this.etape() === 'scan') this.chiffres.set(true);
+    else this.confirmer(this.cle()!);
   }
 
   protected saisir(e: Event): void {

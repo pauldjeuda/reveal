@@ -14,12 +14,25 @@ def adb(*args):
 
 
 def noeuds():
+    """Éléments de l'écran. `vu` : partie réellement visible, sans ce que cache la barre du bas."""
     adb("shell", "uiautomator", "dump", "/sdcard/ecran.xml")
     xml = adb("shell", "cat", "/sdcard/ecran.xml")
     try:
-        return list(ET.fromstring(xml[xml.index("<?xml"):].split("?>", 1)[1]).iter("node"))
+        racine = ET.fromstring(xml[xml.index("<?xml"):].split("?>", 1)[1])
     except (ValueError, ET.ParseError):
         return []
+    liste = []
+
+    def parcourir(n, zone):
+        if n.tag == "node":
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            zone = (max(zone[0], x1), max(zone[1], y1), min(zone[2], x2), min(zone[3], y2))
+            n.set("vu", " ".join(map(str, zone)))
+            liste.append(n)
+        for enfant in n:
+            parcourir(enfant, zone)
+    parcourir(racine, (0, 0, 99999, 99999))
+    return liste
 
 
 def abandonner(vus, motif):
@@ -68,12 +81,13 @@ def toucher(motif, champ=False, rang=0):
         if len(trouves) <= rang:
             time.sleep(1)
             continue
-        x1, y1, x2, y2 = cadre(trouves[rang])
-        if y2 - y1 > 20 and HAUTEUR * 0.08 < (y1 + y2) / 2 < HAUTEUR * 0.96:
+        x1, y1, x2, y2 = map(int, trouves[rang].get("vu").split())
+        _, haut, _, bas = cadre(trouves[rang])
+        if y2 - y1 > 30 and y2 - y1 > (bas - haut) * 0.6:
             adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
             time.sleep(1.2)
             return
-        adb("shell", "input", "swipe", str(LARGEUR // 2), str(int(HAUTEUR * .7)), str(LARGEUR // 2), str(int(HAUTEUR * .4)), "400")
+        adb("shell", "input", "swipe", str(LARGEUR // 2), str(int(HAUTEUR * .45)), str(LARGEUR // 2), str(int(HAUTEUR * .25)), "400")
         time.sleep(1)
     abandonner(vus, motif)
 
@@ -169,7 +183,7 @@ def confirmer(nom, chiffres, premiere_fois):
         time.sleep(3)
         if any("n’est pas disponible" in (n.get("text") or "") for n in noeuds()):
             sys.exit("ÉCHEC : la caméra ne s'ouvre pas")
-    toucher("^Le scan ne marche pas")
+    toucher("^Saisir des chiffres")
     remplir(0, chiffres)
     toucher("^Confirmer$")
     attendre("C’est confirmé")
@@ -209,10 +223,6 @@ if not hauts:
     sys.exit("ÉCHEC : le clavier ne s'est pas ouvert, contrôle impossible")
 if cadre(n)[3] > min(hauts):
     sys.exit("ÉCHEC : le clavier cache le bouton du bas")
-# La suite se fait sans clavier : les touches sont envoyées directement au téléphone.
-adb("shell", "pm", "disable-user", "--user", "0", adb("shell", "settings", "get", "secure", "default_input_method").split("/")[0].strip())
-time.sleep(3)
-print("Clavier retiré pour la suite :", "visible=true" not in "".join(re.findall(r"type=ime[^\n]*", adb("shell", "dumpsys", "window"))))
 toucher("^Retour$")
 toucher("^À propos$")
 toucher("^Espace professionnel")
