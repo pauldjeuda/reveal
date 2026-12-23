@@ -10,5 +10,7 @@ python3 tests/essai_android.py essai.apk "$secours" || {
   cat serveur.log
   echo "--- journal du téléphone"
   adb logcat -d -b crash -v brief | tail -40
+  adb logcat -d -b events -v time | grep -E "reveal|webview|sandboxed" | grep -vE "dump|binder_sample|sysui" | tail -40
+  adb logcat -d -v time | grep -iE "lowmemorykiller|lmkd|Render process|exitApp|Killing|has died|Force finishing|ANR in" | tail -30
   exit 1
 }

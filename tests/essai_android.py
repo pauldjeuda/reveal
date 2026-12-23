@@ -210,9 +210,9 @@ if not hauts:
 if cadre(n)[3] > min(hauts):
     sys.exit("ÉCHEC : le clavier cache le bouton du bas")
 # La suite se fait sans clavier : les touches sont envoyées directement au téléphone.
-for ime in adb("shell", "ime", "list", "-s").split():
-    adb("shell", "ime", "disable", ime)
-time.sleep(2)
+adb("shell", "pm", "disable-user", "--user", "0", adb("shell", "settings", "get", "secure", "default_input_method").split("/")[0].strip())
+time.sleep(3)
+print("Clavier retiré pour la suite :", "visible=true" not in "".join(re.findall(r"type=ime[^\n]*", adb("shell", "dumpsys", "window"))))
 toucher("^Retour$")
 toucher("^À propos$")
 toucher("^Espace professionnel")
