@@ -15,6 +15,7 @@ def adb(*args):
 
 def noeuds():
     """Éléments de l'écran. `vu` : partie réellement visible, sans ce que cache la barre du bas."""
+    adb("shell", "rm", "-f", "/sdcard/ecran.xml")  # jamais une ancienne image
     adb("shell", "uiautomator", "dump", "/sdcard/ecran.xml")
     xml = adb("shell", "cat", "/sdcard/ecran.xml")
     try:
@@ -200,6 +201,8 @@ print(adb("install", "-r", sys.argv[1]).strip())
 adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
 time.sleep(3)
 print("Réglages d'Android, capture noire :", capture_noire())
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+time.sleep(2)
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "cm.reveal.app/.MainActivity")
 attendre("^Commencer$")
@@ -262,9 +265,11 @@ toucher("^Menaces")
 toucher("^Continuer$")
 toucher("^Enregistrer un son")
 print("Autorisation du micro demandée et acceptée :", autoriser())
-attendre("Enregistrement du son")
 time.sleep(4)
-toucher("^Arrêter et garder$")
+# Le chronomètre change chaque seconde : sur Android 14, l'écran ne peut alors pas être relu.
+# On touche « Arrêter et garder » à sa place connue, au centre de l'écran d'un Pixel 6.
+adb("shell", "input", "tap", str(LARGEUR // 2), "778")
+time.sleep(2)
 _, son = attendre("^Son, ")
 print("Son enregistré :", son)
 toucher("^Continuer$")
