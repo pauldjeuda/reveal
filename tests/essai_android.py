@@ -46,22 +46,30 @@ def cadre(n):
 LARGEUR, HAUTEUR = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
 
 
+DEBUT = time.time()
+
+
 def toucher(motif, champ=False, rang=0):
-    """Touche un élément, en faisant défiler l'écran s'il est plus bas."""
-    print("  ·", motif or f"champ {rang + 1}", flush=True)
-    for _ in range(8):
-        attendre(motif, champ)
-        trouves = [n for n in noeuds() if (n.get("class") == "android.widget.EditText" or not champ)
+    """Touche un élément. Fait défiler l'écran s'il est plus bas."""
+    print(f"  · {time.time() - DEBUT:4.0f} s", motif or f"champ {rang + 1}", flush=True)
+    fin = time.time() + 60
+    vus = []
+    while time.time() < fin:
+        vus = noeuds()
+        trouves = [n for n in vus if (n.get("class") == "android.widget.EditText" or not champ)
                    and re.search(motif, n.get("text") or n.get("content-desc") or n.get("hint") or "")]
-        if len(trouves) > rang:
-            x1, y1, x2, y2 = cadre(trouves[rang])
-            if y2 - y1 > 20 and HAUTEUR * 0.08 < (y1 + y2) / 2 < HAUTEUR * 0.96:
-                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-                time.sleep(1.5)
-                return
+        if len(trouves) <= rang:
+            time.sleep(1)
+            continue
+        x1, y1, x2, y2 = cadre(trouves[rang])
+        if y2 - y1 > 20 and HAUTEUR * 0.08 < (y1 + y2) / 2 < HAUTEUR * 0.96:
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            time.sleep(1.2)
+            return
         adb("shell", "input", "swipe", str(LARGEUR // 2), str(int(HAUTEUR * .7)), str(LARGEUR // 2), str(int(HAUTEUR * .4)), "400")
         time.sleep(1)
-    sys.exit(f"ÉCHEC : « {motif} » jamais visible")
+    print("Écran affiché :", [t for n in vus if (t := n.get("text") or n.get("content-desc"))])
+    sys.exit(f"ÉCHEC : « {motif} » introuvable")
 
 
 def ecrire(texte):
@@ -76,13 +84,16 @@ def clavier():
 def fermer_clavier():
     """Le clavier peut s'ouvrir en retard sur un téléphone virtuel : on vérifie deux fois qu'il est fermé."""
     calme = 0
-    while calme < 2:
+    for _ in range(8):
         if clavier():
             adb("shell", "input", "keyevent", "111")
             calme = 0
         else:
             calme += 1
+        if calme == 2:
+            return
         time.sleep(1)
+    sys.exit("ÉCHEC : le clavier ne se ferme pas")
 
 
 def remplir(rang, texte):
