@@ -65,7 +65,7 @@ class Tel:
 
     def barre(self):
         """Barre d'état du mode démonstration d'Android : heure fixe, aucune notification."""
-        for c in ["enter", "clock -e hhmm 0900", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true", "network -e mobile hide", "notifications -e visible false"]:
+        for c in ["exit", "enter", "clock -e hhmm 0900", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true", "network -e mobile hide", "notifications -e visible false"]:
             self.shell(f"am broadcast -a com.android.systemui.demo -e command {c}")
 
     def lancer(self):
@@ -232,7 +232,7 @@ def tournage():
     ordinateur.preparer_serveur(essai)
     # L'affiche posée devant la caméra virtuelle sera l'écran d'Edwige.
     affiches = Path(SDK) / "emulator/resources/Toren1BD.posters"
-    affiches.write_text("poster wall\nsize 1.9 4.2\nposition 0 0 -1.8\nrotation 0 0 0\ndefault poster.png\n")
+    affiches.write_text("poster wall\nsize 2.6 2.6\nposition 0.65 -0.32 -1.8\nrotation 0 0 0\ndefault poster.png\n")
     subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1920x1080x24"]); time.sleep(1)
     subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
     admin, edwige, etudiant = Tel("Administrateur", 5554), Tel("Edwige", 5556), Tel("Declarant", 5558)
@@ -247,7 +247,6 @@ def tournage():
         p.creer(); p.pret(); time.sleep(8)
         p.toucher("^Commencer$"); time.sleep(1)
         p.pause(True)
-    ordinateur.photo_emulateurs(R)
 
     # ---------- 1. L'administrateur ouvre son espace et invite Edwige ----------
     sur(admin)
@@ -268,7 +267,9 @@ def tournage():
     edwige.activer(code_edwige)
     edwige.note("qr"); time.sleep(3)
     edwige.couper()
-    image = edwige.photo("qr")
+    # Devant la caméra virtuelle : l'écran d'Edwige, vu de près, avec le bord de son téléphone.
+    image = R / "affiche.png"
+    sh("convert", str(edwige.photo("qr")), "-crop", "720x720+0+471", "+repage", "-bordercolor", "#14292D", "-border", "30x30", str(image))
 
     # ---------- 3. L'administrateur scanne le téléphone d'Edwige ----------
     sur(admin, edwige)
@@ -332,7 +333,9 @@ def tournage():
 
     # ---------- 7. Edwige lit et répond ----------
     sur(edwige)
-    edwige.trouver("^Ouvrir$|^Dossier ")
+    if edwige.voit("^Verrouiller$"):
+        edwige.toucher("^Verrouiller$")
+    edwige.attendre("^Ouvrir$")
     edwige.filmer("b3")
     if edwige.voit("^Ouvrir$"):
         edwige.ouvrir_espace()
@@ -354,6 +357,10 @@ def tournage():
     etudiant.toucher("^Ouvrir mon dossier$", pause=2)
     etudiant.attendre("Je prends votre message au sérieux"); etudiant.note("reponse"); time.sleep(4)
     etudiant.couper()
+
+    # Les trois téléphones, tels qu'on les voit sur l'ordinateur.
+    for p in tous: p.pause(False)
+    ordinateur.photo_emulateurs(R, [lambda p=p: p.shell("input swipe 360 900 360 820 200") for p in tous])
 
     # ---------- 9. Quelqu'un modifie la base ----------
     sur(edwige)

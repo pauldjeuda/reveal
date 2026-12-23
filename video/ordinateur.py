@@ -115,13 +115,18 @@ def modifier(R):
         ("SELECT hex(substr(corps, 501, 1)) AS octet_501 FROM messages WHERE sens = 'E';", 2.5)])
 
 
-def photo_emulateurs(R):
+def photo_emulateurs(R, gestes):
     """Les trois fenêtres d'Android Emulator, côte à côte, telles qu'on les voit sur l'ordinateur."""
     e = {**os.environ, "DISPLAY": ":99"}
     q = lambda *a: subprocess.run(a, env=e, capture_output=True, text=True).stdout
-    print("\n".join(l for l in q("xwininfo", "-root", "-tree").splitlines() if "mulator" in l)[:2500])
-    ids = [i for i in q("xdotool", "search", "--onlyvisible", "--name", "Android Emulator").split()]
-    for n, i in enumerate(ids[:3]):
-        q("xdotool", "windowmove", i, str(20 + n * 620), "20")
-    time.sleep(2)
+    for w in q("xdotool", "search", "--name", "Nested Virtualization").split():
+        q("xdotool", "windowactivate", "--sync", w); q("xdotool", "key", "Return")
+    q("xsetroot", "-solid", "#DCE9E8")
+    ids = q("xdotool", "search", "--onlyvisible", "--name", "Android Emulator").split()
+    for n, i in enumerate(sorted(ids, key=lambda i: q("xdotool", "getwindowname", i).split(":")[-1])[:3]):
+        q("xdotool", "windowmove", i, str(20 + n * 560), "20")
+    for _ in range(3):
+        for g in gestes: g()
+        time.sleep(1)
+    time.sleep(3)
     q("import", "-window", "root", str(R / "emulateurs.png"))
