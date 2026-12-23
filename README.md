@@ -15,7 +15,7 @@ Trois espaces dans la même application :
 Il faut un ordinateur qui reste allumé et connecté : c'est le serveur. Aucune bibliothèque à installer pour lui, Node suffit.
 
 1. Installer [Node.js](https://nodejs.org) 24 ou plus, et [Tailscale](https://tailscale.com/download), puis se connecter à Tailscale.
-2. Récupérer ce code et ouvrir un terminal dans son dossier.
+2. Récupérer ce code et ouvrir un terminal dans son dossier. Sous Windows, ouvrir le terminal en tant qu'administrateur : Tailscale le demande pour créer l'adresse publique.
 3. `npm run installer` : crée les clés, ouvre une adresse HTTPS fixe et affiche une seule fois le **code de secours de l'administrateur**. À noter sur papier.
 4. Envoyer `reveal.config.json` sur GitHub : `git commit -am "Adresse du serveur" && git push`. L'APK relié à ce serveur se fabrique et apparaît dans **Releases**.
 5. `npm run serveur`, et laisser la fenêtre ouverte. Pour vérifier depuis un téléphone : ouvrir `https://votre-adresse/sante`.
