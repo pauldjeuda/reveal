@@ -16,6 +16,7 @@ JOURNAL = []
 PHRASE = "le fleuve coule vers la mer"
 RECIT = "Trois personnes attendent mon camarade sur le parking chaque soir."
 os.environ["DISPLAY"] = ":99"
+AVD = Path.home() / "avd"; AVD.mkdir(exist_ok=True); os.environ["ANDROID_AVD_HOME"] = str(AVD)
 
 
 def sh(*a, t=60, **k):
@@ -28,8 +29,9 @@ class Tel:
 
     # ---------- Mise en route ----------
     def creer(self):
-        sh(f"{SDK}/cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", self.nom, "-k", "system-images;android-36;google_apis;x86_64", "-d", "pixel_6", "--force", t=120, input="no\n")
-        f = Path.home() / f".android/avd/{self.nom}.avd/config.ini"
+        r = sh(f"{SDK}/cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", self.nom, "-k", "system-images;android-36;google_apis;x86_64", "-d", "pixel_6", "--force", t=120, input="no\n")
+        f = AVD / f"{self.nom}.avd/config.ini"
+        if not f.exists(): raise RuntimeError(r.stdout[-800:] + r.stderr[-1500:])
         c = dict(l.split("=", 1) for l in f.read_text().splitlines() if "=" in l)
         c = {k.strip(): v.strip() for k, v in c.items()}
         c |= {"hw.lcd.width": "720", "hw.lcd.height": "1600", "hw.lcd.density": "320", "hw.ramSize": "2560", "disk.dataPartition.size": "3G", "skin.name": "720x1600", "skin.path": "_no_skin", "showDeviceFrame": "no", "hw.keyboard": "yes", "fastboot.forceColdBoot": "yes", "hw.cpu.ncore": "3"}

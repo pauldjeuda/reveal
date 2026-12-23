@@ -42,7 +42,7 @@ def terminal(R, scene, commandes):
     """Tape de vraies commandes dans un vrai terminal. `commandes` : (texte, attente après Entrée)."""
     ecran()
     Path("/tmp/rc").write_text("PS1='\\[\\e[1;36m\\]reveal\\[\\e[0m\\] $ '\nclear\n")
-    p = subprocess.Popen(["xterm", "-b", "26", "-bw", "0", "-fa", "DejaVu Sans Mono", "-fs", "19", "-bg", "#0E1B1E", "-fg", "#E8F0EF", "-cr", "#F5A56B", "-geometry", "96x27+0+0",
+    p = subprocess.Popen(["xterm", "-b", "26", "-bw", "0", "-fa", "DejaVu Sans Mono", "-fs", "23", "-bg", "#0E1B1E", "-fg", "#E8F0EF", "-cr", "#F5A56B", "-geometry", "80x20+0+0",
                           "-xrm", "XTerm*color6: #7FD0C8", "-xrm", "XTerm*color1: #F5A56B", "-xrm", "XTerm*color14: #7FD0C8", "-xrm", "XTerm*boldMode: false", "-e", "bash", "--rcfile", "/tmp/rc", "-i"], env=ENV)
     time.sleep(1.5)
     w = x("xdotool", "search", "--class", "xterm").split()[-1]
@@ -65,26 +65,45 @@ def recherche(R):
         ("grep -r -a -l \"Edwige\" serveur/donnees/ || echo \"Introuvable\"", 3)])
 
 
-def table(R):
-    """La table des messages dans DB Browser for SQLite, en lecture seule."""
-    ecran()
+def ouvrir_table():
     env = {**ENV, "QT_SCALE_FACTOR": "1.5", "HOME": "/tmp/dbs_maison"}
-    Path("/tmp/dbs_maison").mkdir(exist_ok=True)
     p = subprocess.Popen(["squashfs-root/AppRun", "-R", "-t", "messages", "serveur/donnees/reveal.db"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(7)
     for w in x("xdotool", "search", "--onlyvisible", "--name", "DB Browser").split():
         x("xdotool", "windowmove", w, "0", "0"); x("xdotool", "windowsize", w, str(L), str(H)); x("xdotool", "windowfocus", w)
     time.sleep(1.5)
-    f = filmer(R / "d2.mp4", True); time.sleep(2.5)
-    x("xdotool", "mousemove", "--sync", "800", "600"); time.sleep(.5)
-    for i in range(1, 21):
-        x("xdotool", "mousemove", str(int(800 + (CORPS[0] - 800) * i / 20)), str(int(600 + (CORPS[1] - 600) * i / 20))); time.sleep(.02)
-    x("xdotool", "click", "1"); time.sleep(5)
+    return p
+
+
+def glisser(x1, y1, x2, y2):
+    for i in range(1, 26):
+        k = i / 25; k = k * k * (3 - 2 * k)
+        x("xdotool", "mousemove", str(int(x1 + (x2 - x1) * k)), str(int(y1 + (y2 - y1) * k))); time.sleep(.012)
+
+
+def table(R):
+    """La table des messages dans DB Browser for SQLite, en lecture seule."""
+    ecran()
+    d = Path("/tmp/dbs_maison/.config/sqlitebrowser"); d.mkdir(parents=True, exist_ok=True)
+    (d / "sqlitebrowser.conf").write_text("[General]\nlanguage=fr_FR\n\n[checkversion]\nenabled=false\n")
+    # Première ouverture, hors caméra : on ferme le panneau « distant », inutile ici.
+    p = ouvrir_table()
+    for _ in range(4):
+        x("xdotool", "mousemove", *map(str, FERMER)); x("xdotool", "click", "1"); time.sleep(.8)
+    x("xdotool", "key", "ctrl+q"); time.sleep(2); p.terminate(); time.sleep(1)
+    p = ouvrir_table()
+    x("xdotool", "mousemove", "760", "640")
+    f = filmer(R / "d2.mp4", True); t0 = time.time(); time.sleep(2.5)
+    glisser(760, 640, *LIGNE); x("xdotool", "click", "1"); time.sleep(1.2)
+    for _ in range(3):
+        x("xdotool", "key", "Right"); time.sleep(.45)
+    (R / "d2.json").write_text(json.dumps([{"scene": "d2", "t": round(time.time() - t0, 2), "type": "corps"}]))
+    time.sleep(6)
     f.communicate(b"q"); p.terminate()
     print("■ d2")
 
 
-CORPS = (700, 230)
+FERMER, LIGNE = (1595, 437), (460, 350)
 
 
 def modifier(R):
