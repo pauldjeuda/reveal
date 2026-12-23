@@ -232,7 +232,7 @@ def tournage():
     ordinateur.preparer_serveur(essai)
     # L'affiche posée devant la caméra virtuelle sera l'écran d'Edwige.
     affiches = Path(SDK) / "emulator/resources/Toren1BD.posters"
-    affiches.write_text("poster wall\nsize 2.6 2.6\nposition 0.65 -0.32 -1.8\nrotation 0 0 0\ndefault poster.png\n")
+    affiches.write_text("poster wall\nsize 1.45 1.45\nposition 0.255 -0.176 -1.8\nrotation 0 0 0\ndefault poster.png\n")
     subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1920x1080x24"]); time.sleep(1)
     subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
     admin, edwige, etudiant = Tel("Administrateur", 5554), Tel("Edwige", 5556), Tel("Declarant", 5558)

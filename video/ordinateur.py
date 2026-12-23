@@ -110,9 +110,9 @@ def modifier(R):
     """Un intrus change un seul octet du signalement dans la base."""
     terminal(R, "d3", [
         ("sqlite3 serveur/donnees/reveal.db", 1.2),
-        ("SELECT hex(substr(corps, 501, 1)) AS octet_501 FROM messages WHERE sens = 'E';", 1.5),
-        ("UPDATE messages SET corps = CAST(substr(corps, 1, 500) || x'00' || substr(corps, 502) AS BLOB) WHERE sens = 'E';", 1.5),
-        ("SELECT hex(substr(corps, 501, 1)) AS octet_501 FROM messages WHERE sens = 'E';", 2.5)])
+        ("SELECT hex(substr(corps,501,1)) FROM messages WHERE sens='E';", 1.5),
+        ("UPDATE messages SET corps = CAST(substr(corps,1,500) || x'00' || substr(corps,502) AS BLOB) WHERE sens='E';", 1.5),
+        ("SELECT hex(substr(corps,501,1)) FROM messages WHERE sens='E';", 2.5)])
 
 
 def photo_emulateurs(R, gestes):
