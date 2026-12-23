@@ -10,5 +10,7 @@ python3 tests/essai_android.py essai.apk "$secours" || {
   cat serveur.log
   echo "--- journal du téléphone"
   adb logcat -d -b crash -v brief | tail -40
+  adb logcat -d -b events -v time | grep -E "am_kill|am_proc_died|am_crash|wm_finish|wm_destroy|wm_pause|wm_stop|wm_task_moved|wm_task_to_front|input_focus" | grep -E "reveal|webview" | tail -25
+  adb logcat -d -v time | grep -E "reveal|ActivityTaskManager|WebView" | grep -iE "died|kill|finish|START u0|remov|back|autofill" | tail -25
   exit 1
 }
