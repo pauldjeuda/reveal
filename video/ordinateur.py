@@ -119,7 +119,7 @@ def photo_emulateurs(R):
     """Les trois fenêtres d'Android Emulator, côte à côte, telles qu'on les voit sur l'ordinateur."""
     e = {**os.environ, "DISPLAY": ":99"}
     q = lambda *a: subprocess.run(a, env=e, capture_output=True, text=True).stdout
-    print(q("wmctrl", "-l") or q("xwininfo", "-root", "-tree")[:3000])
+    print("\n".join(l for l in q("xwininfo", "-root", "-tree").splitlines() if "mulator" in l)[:2500])
     ids = [i for i in q("xdotool", "search", "--onlyvisible", "--name", "Android Emulator").split()]
     for n, i in enumerate(ids[:3]):
         q("xdotool", "windowmove", i, str(20 + n * 620), "20")
