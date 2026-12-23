@@ -77,33 +77,9 @@ def ecrire(texte):
     time.sleep(1)
 
 
-def clavier():
-    return "mInputShown=true" in adb("shell", "dumpsys", "input_method")
-
-
-def fermer_clavier():
-    """Le clavier peut s'ouvrir en retard sur un téléphone virtuel : on vérifie deux fois qu'il est fermé."""
-    calme = 0
-    for _ in range(8):
-        if clavier():
-            adb("shell", "input", "keyevent", "111")
-            calme = 0
-        else:
-            calme += 1
-        if calme == 2:
-            return
-        time.sleep(1)
-    sys.exit("ÉCHEC : le clavier ne se ferme pas")
-
-
 def remplir(rang, texte):
     toucher("", champ=True, rang=rang)
-    for _ in range(5):
-        if clavier():
-            break
-        time.sleep(1)
     ecrire(texte)
-    fermer_clavier()
 
 
 def capture_noire():

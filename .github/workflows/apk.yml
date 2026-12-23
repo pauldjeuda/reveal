@@ -78,6 +78,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          enable-hw-keyboard: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: bash tests/essai_android.sh
 
